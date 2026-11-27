@@ -37,7 +37,10 @@ class OrderCalculationTests(unittest.TestCase):
         self.assertEqual(result["pending_components"], [])
         self.db.expire_all()
         stored = self.db.get(Order, 1).calc_details
-        self.assertTrue(stored.startswith('a:7:{'))
+        from app.php_serialization import loads
+        decoded = loads(stored)
+        self.assertIn('markups', decoded)
+        self.assertEqual(len(decoded['_input_hash']), 64)
         self.assertIn('s:7:"markups";', stored)
         self.assertIn('s:8:"printing";i:100;', stored)
         self.assertEqual(self.db.get(Order, 1).total, 250)
@@ -71,7 +74,8 @@ class OrderCalculationTests(unittest.TestCase):
         self.assertEqual(calculation["status"], "calculated")
         self.assertEqual(calculation["sale_total"], "250.00")
         self.assertTrue(calculation["details_available"])
-        self.assertIn("Расчет сохранен", calculation["message"])
+        self.assertEqual(calculation['freshness'], 'historical_unknown')
+        self.assertIn("актуальность не подтверждена", calculation["message"])
 
     def test_compilation_fitting_stages_and_material_breakdown(self):
         self.order.printing = 10

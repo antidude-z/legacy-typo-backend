@@ -34,6 +34,7 @@ from .config import PUBLIC_REGISTRATION_ENABLED
 from .order_authorization import order_capabilities
 from .admin_safety import security_writer
 from .blank_afterprints import normalize_afterprints
+from .orders import activate_operation_markup, MARKUP_TYPES
 from .credentials import revoke_credentials
 from .auth_abuse import AuthBodyLimitMiddleware, guard as guard_auth_abuse
 
@@ -743,7 +744,10 @@ def order_update(order_id: int, request: Request, payload: dict, db: Session = D
         if any(not amount.is_finite() or amount < 0 for amount in parsed_amounts.values()):
             raise ValueError('invalid_amount')
         markups = values.get('markups', [])
+        allowed_markups = set(MARKUP_TYPES.get(item.order_type, MARKUP_TYPES['poly'])) | set(db.scalars(
+            select(OrderMarkup.markup_type).where(OrderMarkup.order_id == order_id, OrderMarkup.deleted_at.is_(None))))
         if not isinstance(markups, list) or any(not isinstance(m, dict) or
+                m.get('type') not in allowed_markups or
                 ('value' in m and (not _decimal(m['value']).is_finite())) or
                 ('active' in m and not isinstance(m['active'], bool)) for m in markups):
             raise ValueError('invalid_markups')
@@ -758,6 +762,9 @@ def order_update(order_id: int, request: Request, payload: dict, db: Session = D
         setattr(item, date_field, parsed)
     for markup in values.get("markups", []):
         markup_item = db.scalar(select(OrderMarkup).where(OrderMarkup.order_id == order_id, OrderMarkup.markup_type == markup.get("type"), OrderMarkup.deleted_at.is_(None)))
+        if markup_item is None:
+            markup_item = OrderMarkup(order_id=order_id, markup_type=markup['type'], value=10, active=False)
+            db.add(markup_item)
         if markup_item:
             if "value" in markup:
                 markup_item.value = markup["value"]
@@ -988,8 +995,9 @@ def operation_create(order_id: int, operation: str, request: Request, payload: d
         values["fitting"] = payload.get("fitting")
     item = model(**values)
     db.add(item)
+    markup = activate_operation_markup(db, order_id, operation)
     db.commit()
-    return {"id": item.id, "status": "ok"}
+    return {"id": item.id, "status": "ok", "markup": markup}
 
 
 @app.patch("/api/orders/{order_id}/{operation}/{item_id}", tags=["orders"])
@@ -1027,8 +1035,9 @@ def operation_update(order_id: int, operation: str, item_id: int, request: Reque
     for key in (model_info[1], "quantity", "price_id", "fitting"):
         if key in payload:
             setattr(item, key, payload[key])
+    markup = activate_operation_markup(db, order_id, operation)
     db.commit()
-    return {"id": item.id, "status": "ok"}
+    return {"id": item.id, "status": "ok", "markup": markup}
 
 
 @app.delete("/api/orders/{order_id}/{operation}/{item_id}", tags=["orders"])

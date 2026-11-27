@@ -241,19 +241,40 @@ def calculation_freshness(db: Session, order: Order) -> str:
     return 'current' if fingerprint == calculation_input_hash(db, order) else 'stale'
 
 
+def serialize_markups(db: Session, order: Order) -> list[dict]:
+    rows = db.scalars(select(OrderMarkup).where(
+        OrderMarkup.order_id == order.id, OrderMarkup.deleted_at.is_(None)).order_by(OrderMarkup.id)).all()
+    stored = {row.markup_type: row for row in rows}
+    return [{'type': kind, 'value': str(stored[kind].value) if kind in stored else '10',
+             'active': bool(stored[kind].active) if kind in stored else False}
+            for kind in dict.fromkeys([*MARKUP_TYPES.get(order.order_type, MARKUP_TYPES['poly']), *stored])]
+
+
+def activate_operation_markup(db: Session, order_id: int, operation: str) -> dict:
+    kind = {'prepresses': 'design', 'redactions': 'redaction',
+            'compiles': 'compile', 'others': 'other_works'}[operation]
+    row = db.scalar(select(OrderMarkup).where(OrderMarkup.order_id == order_id,
+                    OrderMarkup.markup_type == kind, OrderMarkup.deleted_at.is_(None)).order_by(OrderMarkup.id))
+    if row is None:
+        row = OrderMarkup(order_id=order_id, markup_type=kind, value=10, active=True)
+        db.add(row)
+    else:
+        row.active = True
+    return {'type': kind, 'active': True, 'value': str(row.value)}
+
+
 def serialize_order_detail(db: Session, order: Order, include_deleted: bool = False) -> dict:
     def active(model):
         query = select(model).where(model.order_id == order.id)
         if not include_deleted:
             query = query.where(model.deleted_at.is_(None))
         return db.scalars(query).all()
-    markups = db.scalars(select(OrderMarkup).where(OrderMarkup.order_id == order.id, OrderMarkup.deleted_at.is_(None))).all()
     has_calculation = bool(order.calc_details)
     freshness = calculation_freshness(db, order)
     return {
         "order": serialize_order(order),
         "metadata": list_metadata(db),
-        "markups": [{"type": item.markup_type, "value": str(item.value), "active": item.active} for item in markups],
+        "markups": serialize_markups(db, order),
         "operations": {
             "prepresses": [serialize_operation(item, "prepress", "design") for item in active(OrderPrepress)],
             "compiles": [serialize_operation(item, "compile", "compile") for item in active(OrderCompile)],

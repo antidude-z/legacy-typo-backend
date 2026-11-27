@@ -57,6 +57,9 @@ def main():
         if not args.mysql_clone:
             from datetime import date
             from app.models import Paper, Price
+            db.add(Prepress(id=89201, title='F07 priced prepress'))
+            db.add(Price(priceable_type='App\\Prepress', priceable_id=89201, amount=4,
+                         currency='RUB', actual_since=date(2020, 1, 1), actual_from=0))
             from app.models import Afterprint, AfterprintParameter, AfterprintParameterValue
             db.add(Afterprint(id=89101, title='F05 finishing', production_poly=True))
             db.add_all([

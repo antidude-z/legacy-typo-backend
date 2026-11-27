@@ -73,7 +73,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F04 | fixed | Local-only: server-side paper/material unit-price snapshots, explicit override, reference validation and missing-price errors. API and disposable browser regressions pass; not deployed or pushed. |
 | F05 | fixed | Local-only: object parameter contract, safe PHP/JSON storage boundary, explicit order, checkbox defaults, historical preservation and validation; API/browser regressions pass. |
 | F06 | fixed | Local-only: validated save-then-calculate sequence, separate save-only close, child-only refresh, dirty-state report gating and durable input freshness checks. Local API/browser regressions pass. |
-| F07 | unstarted | Component activation after adding work. |
+| F07 | fixed | Local-only: operation create/edit activates the corresponding markup, preserves percentages, upserts missing historical rows and merges activation into dirty parent state. API/browser regressions pass. |
 | F08 | unstarted | Other-work creation and assigned price. |
 | F09 | unstarted | Duplicate payroll assignment and concurrency. |
 | F10 | unstarted | Payroll deductions. |
@@ -88,6 +88,33 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
+
+## F07 operation component activation — 2026-11-27 (local only)
+
+- Creating/editing prepress, redaction, compilation or other work activates
+  `design`, `redaction`, `compile` or `other_works` respectively before the existing
+  operation commit. Existing percentages are preserved; missing active markup rows
+  receive the established 10% default. Deleted markup rows remain untouched.
+- Mutation responses return the activated markup. The child editor notifies the
+  parent immediately after successful mutation; only the activation flag is merged
+  into existing local state, preserving unsaved percentages and other parent edits.
+  Subsequent save-and-calculate no longer restores an outdated inactive flag.
+- Historical orders expose missing type-specific markup defaults without writes
+  on GET. Parent update creates missing rows when explicitly submitted, validates
+  supported types, and retains existing historical types. Delete/restore activation
+  behavior is unchanged. Other-work price creation remains the separate F08 blocker.
+- Backend focused suite: 102 passed in 71.185s, including inherited authorization
+  cases; final targeted activation/calculation rerun: 15 passed in 2.710s.
+  Coverage includes all four operation families, preserved percentages, missing
+  historical rows, invalid mutations and deleted markup isolation.
+- Frontend unit tests: 30 passed; production build passed. Seven F03–F07 disposable
+  browser workflows passed in 12.7s. F07 verifies base cost 8 for quantity 2 at price
+  4, dirty 25% markup preservation (total 10), and reactivation on edit with dirty
+  50% markup preserved (quantity 3, total 18). Both diff checks passed.
+- Updated two pre-F06 calculation assertions to inspect decoded snapshot structure
+  and the explicit historical freshness status rather than old key counts/messages.
+- All changes and tests are local; no server changes, deployment or remote push.
+  Existing MyISAM/concurrency atomicity limitations remain under F21.
 
 ## F06 save/recalculate sequencing — 2026-11-27 (local only)
 
