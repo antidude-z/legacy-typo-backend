@@ -78,7 +78,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F09 | fixed | Local-only global claim exclusion, serialized create/detail/export/update paths, read-only duplicate audit and fail-closed draft reconciliation; SQLite, InnoDB/MyISAM concurrency and browser acceptance passed. Historical reconciliation remains operator-owned. |
 | F10 | fixed | Local-only snapshot deduction adapter, contractor-inclusive commission shared by refresh/percent edits, once-per-order compilation materials and paid snapshot preservation; expected-value API/XLS/browser regressions recorded below. |
 | F11 | fixed | Versioned additive calculation snapshot DTO, complete print iteration preservation, production identifiers/dimensions/units, normalized legacy/current read adapters, calculation UI and passport material consumers; SQLite, InnoDB/MyISAM, browser and PDF regressions recorded below. |
-| F12 | unstarted | Economy markup aggregation. |
+| F12 | fixed | Economy XLS now emits independently marked paper, imagesetter, print, afterprint, design, redaction, compile and other-work rows; legacy inactive-markup coefficients are explicit, material breakdown and wide rows are informational, and aggregate-only snapshots are diagnosed. Focused workbook/API and full-suite evidence recorded below. |
 | F13 | unstarted | Passport production instructions/materials. |
 | F14 | unstarted | Payment legal/bank fields. |
 | F15 | unstarted | Spreadsheet print settings. |
@@ -136,6 +136,45 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
   No deployment, push, working-database read/write, or historical snapshot rewrite
   was performed. Root evidence: `f11-backend.err`, `f11-focused-final.err`,
   `f11-mysql.err`, `f11-browser.txt` and companion logs.
+
+## F12 economy markup aggregation — 2026-11-28 (local only)
+
+- Reproduced the review defect in the current builder: one `marked_cost(blank.cost,
+  'print')` row applied print markup to a blank aggregate containing paper,
+  imagesetter, printing and afterprint. The legacy economy templates calculate
+  paper, imagesetter, print, afterprint, compile, design/redaction and other-work
+  sections independently from each component's stored markup percentage.
+- Added snapshot-only `economy_rows` normalization. It reads component costs from
+  F11 details, print iterations, afterprint steps/stages and order-level work
+  sections; it never derives a component from the aggregate blank cost when the
+  component is unavailable. Aggregate-only historical blanks produce a visible
+  diagnostic instead of an invented allocation. Breakdown-only production
+  material entries remain visible in a separate informational section and do not
+  become a second charge; wide-format rows are likewise informational and excluded
+  from the billable grand total.
+- Economy rows expose base cost, stored markup percentage, whether that markup was
+  active in the calculator, and the marked report cost. The report deliberately
+  applies the stored percentage even when `active` is false, matching legacy
+  report coefficient semantics; the workbook warning states that this is the
+  historical economy view, not the active-calculation total. No order total,
+  snapshot bytes, calculator markup totals, payroll value or database row is
+  changed by export.
+- XLS sections now have component subtotals and a grand total formed only from
+  those component subtotals. The cited expected case (paper 100 at 20%, print 10
+  at 0%) exports **130**, not 110. The fixture also verifies independent paper,
+  plate, print, fitting/non-fitting afterprint, design, compilation and other-work
+  values, multiple blanks, canonical print iterations, units, inactive markups,
+  formula-safe text and wide-format output.
+- Focused economy/report/golden/snapshot/API tests: **24/24 passed**. Full backend
+  discovery: **1115 tests in 458.456s, OK, 313 opt-in skips**, warnings treated as
+  errors. Frontend tests **30/30 passed** and production build passed. Python
+  compilation and diff checks passed.
+- Local only: no deployment, remote push, VM access, working-database read/write,
+  snapshot rewrite or accounting approval. F13 remains responsible for the full
+  production-passport instruction/content contract; F15 remains responsible for
+  spreadsheet print metadata. Root evidence: `f12-backend.err` and focused test
+  output. The existing F09–F11 disposable database and browser evidence remains
+  unchanged.
 
 - Inspected the review, legacy payroll refresh/create/update formulas, legacy
   BlankAfterprint/Order calculation structures, current calculators/storage,

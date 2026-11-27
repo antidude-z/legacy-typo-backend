@@ -82,7 +82,7 @@ class ReportGoldenDataTests(unittest.TestCase):
         self.db.add_all([
             Order(id=40, status_id=1, title='Golden wide', order_type='wide', printing=4, total=999,
                   calc_details=dumps({'blanks': {'1': {'cost': 10, 'details': {'title': 'Panel',
-                    'width': 1000, 'height': 500, 'paper': {'material_count': 2}}}},
+                    'width': 1000, 'height': 500, 'paper': {'material_count': 2}, 'print': {'cost': 10}}}},
                     'design': [{'title': 'Layout', 'cost': 5}],
                     'markups': {'print': {'active': True, 'markup': 10}}})),
             Report(id='order_economy', program='ipc', kind='xls', title='Economy',

@@ -22,6 +22,7 @@ from .db import get_db
 from .models import Bill, Blank, Order, OrderMarkup, OrderStatus, Report, ReportParam
 from .php_serialization import loads
 from .calculation_snapshot import normalize_snapshot, production_materials
+from .economy import economy_rows, LABELS
 from .resource_reads import readable_resource, require_resource_read
 
 
@@ -104,47 +105,38 @@ def build_economy_xls(order, report, calc_details):
         row_number += 1
         for column, value in enumerate(headers): sheet.write(row_number, column, safe_cell(value), header_style)
         row_number += 1
-        subtotal = 0.0
+        subtotal = Decimal("0")
         for values in rows:
             for column, value in enumerate(values): sheet.write(row_number, column, safe_cell(value), currency_style if column == len(values) - 1 else body_style)
-            subtotal += _number(values[-1]); row_number += 1
-        for column in range(len(headers) - 2): sheet.write(row_number, column, "", total_style)
+            subtotal += Decimal(str(values[-1] or 0))
+            row_number += 1
         sheet.write(row_number, len(headers) - 2, "ИТОГО", total_style)
         sheet.write(row_number, len(headers) - 1, subtotal, total_style)
-        row_number += 2; totals[key] = subtotal
-
-    details = calc_details if isinstance(calc_details, dict) else {}
-    markups = details.get("markups", {}) if isinstance(details.get("markups", {}), dict) else {}
-    def marked_cost(value, key):
-        markup = markups.get(key, {}) if isinstance(markups.get(key, {}), dict) else {}
-        return _number(value) * (1 + _number(markup.get("markup")) / 100) if markup.get("active") else _number(value)
-    blank_rows = []
-    for identity, blank in (details.get("blanks", {}) or {}).items():
-        if not isinstance(blank, dict): continue
-        info = blank.get("details", {}) if isinstance(blank.get("details"), dict) else {}
-        paper = info.get("paper", {}) if isinstance(info.get("paper"), dict) else {}
-        printing = info.get("print", {}) if isinstance(info.get("print", {}), dict) else {}
-        production = info.get("production", {}) if isinstance(info.get("production", {}), dict) else {}
-        blank_rows.append([identity, info.get("title", ""), paper.get("paper_list_count", ""), production.get("colors_front", printing.get("colors_front", "")), production.get("colors_back", printing.get("colors_back", "")), production.get("cutting", ""), production.get("units", {}).get("paper", "") if isinstance(production.get("units", {}), dict) else "", marked_cost(blank.get("cost"), "print")])
-    section("Заготовки и печать", ["ID", "Заготовка", "Листы", "Цветность лицевая", "Цветность оборот", "", "", "Стоимость"], blank_rows or [["", "Нет данных", "", "", "", "", "", 0]], "blanks")
-    work_rows = []
-    for key, label in (("design", "Дизайн/препресс"), ("redaction", "Редактура"), ("compile", "Сборка"), ("other_works", "Прочие работы")):
-        values = details.get(key, []); values = list(values.values()) if isinstance(values, dict) else values
-        for item in values if isinstance(values, list) else []:
-            if isinstance(item, dict): work_rows.append([label, item.get("title", ""), item.get("quantity", ""), "", "", "", "", marked_cost(item.get("cost"), key)])
-    section("Работы", ["Раздел", "Наименование", "Количество", "", "", "", "", "Стоимость"], work_rows or [["", "Нет данных", "", "", "", "", "", 0]], "works")
+        row_number += 2
+        totals[key] = subtotal
+    rows, materials, diagnostics = economy_rows(calc_details)
+    sheet.write_merge(4, 4, 0, 7, "Историческая экономика: все сохранённые компоненты и наценки, независимо от активности. Не итог активного расчёта.", body_style)
+    headers = ["Раздел", "Наименование", "Количество", "Ед.", "Базовая стоимость", "Наценка %", "Активен в расчёте", "Стоимость"]
+    for key, label in LABELS.items():
+        section(label, headers, [row for row in rows if row[0] == label], key)
+    grand_total = sum(totals.values())
     if order.order_type == "wide" or report.id == "order_economy_wide":
+        from .payroll_costs import records
         wide_rows = []
-        for identity, blank in (details.get("blanks", {}) or {}).items():
+        for blank in records((calc_details or {}).get('blanks')):
             if not isinstance(blank, dict): continue
-            info = blank.get("details", {}) if isinstance(blank.get("details"), dict) else {}
-            paper = info.get("paper", {}) if isinstance(info.get("paper"), dict) else {}
-            printing = info.get("print", {}) if isinstance(info.get("print"), dict) else {}
-            wide_rows.append([identity, info.get("title", ""), info.get("width", ""), info.get("height", ""), paper.get("material_count", ""), printing.get("steps_count", ""), "", marked_cost(blank.get("cost"), "print")])
-        section("Широкоформатная печать", ["ID", "Заготовка", "Ширина", "Высота", "Площадь/материал", "Проходы", "", "Стоимость"], wide_rows or [["", "Нет данных", "", "", "", "", "", 0]], "wide")
-    # Wide-format rows repeat the same blanks for production detail, not an
-    # additional charge. Include those costs only once in the document total.
-    grand_total = sum(value for key, value in totals.items() if key != "wide")
+            info = blank.get('details', {})
+            if not isinstance(info, dict): continue
+            paper = info.get('paper', {})
+            if not isinstance(paper, dict): paper = {}
+            wide_rows.append([info.get('title', ''), info.get('width', ''), info.get('height', ''),
+                              paper.get('material_count', ''), ''])
+        section('Широкоформатная печать', ['Заготовка', 'Ширина', 'Высота', 'Расход', 'Справочно'], wide_rows, 'wide_info')
+    # Material costs are breakdown-only in the legacy calculator, not new charges.
+    section("Материалы — справочно, не добавляются к итогу", ["Материал", "Ед.", "Количество", "Цена", "Стоимость"], materials, "materials_info")
+    for diagnostic in diagnostics:
+        sheet.write_merge(row_number, row_number, 0, 7, safe_cell(diagnostic), body_style)
+        row_number += 1
     sheet.write(row_number, 0, "ИТОГО рассчитанная стоимость", total_style); sheet.write(row_number, 7, grand_total, total_style); row_number += 1
     sheet.write(row_number, 0, "Стоимость за 1 шт.", total_style); sheet.write(row_number, 7, grand_total / max(int(order.printing or 1), 1), total_style)
     output = BytesIO(); workbook.save(output); return output.getvalue()

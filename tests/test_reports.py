@@ -107,8 +107,8 @@ class ReportTests(unittest.TestCase):
         sheet = workbook.sheet_by_name('Экономика')
         values = sheet._cell_values
         values = [cell for row in values for cell in row]
-        self.assertIn('Заготовки и печать', values)
-        self.assertIn('Работы', values)
+        self.assertIn('Бумага / основной материал', values)
+        self.assertIn('Дизайн/препресс', values)
         self.assertIn('ИТОГО рассчитанная стоимость', values)
         self.assertIn('Макет', values)
 
