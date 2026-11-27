@@ -25,6 +25,7 @@ from .calculation_snapshot import normalize_snapshot, production_materials
 from .payroll_costs import records
 from .economy import economy_rows, LABELS
 from .resource_reads import readable_resource, require_resource_read
+from .payment_requisites import PAYMENT_ALIASES, PAYMENT_FIELDS, payment_settings
 
 
 MODELS = {"orders": (Order, "App\\Order"), "bills": (Bill, "App\\Bill")}
@@ -284,20 +285,37 @@ def build_payment_xls(bill, report, orders, params, actor, variables=None):
     sheet.write_merge(0, 0, 0, 3, "«Согласовано»", title); sheet.write_merge(0, 0, 4, 7, "«Утверждаю в оплату»", title)
     sheet.write_merge(1, 1, 0, 3, params.get("prorector", {}).get("title", ""), body); sheet.write_merge(1, 1, 4, 7, params.get("zam_prorectora", {}).get("title", ""), body)
     sheet.write_merge(2, 2, 0, 3, params.get("prorector", {}).get("value", ""), body); sheet.write_merge(2, 2, 4, 7, "___________________" + params.get("zam_prorectora", {}).get("value", ""), body)
-    sheet.write_merge(4, 4, 0, 3, "ИСПОЛНИТЕЛЬ: Издательско-полиграфический центр УрФУ ЦСД", body); sheet.write_merge(4, 4, 4, 7, "ЗАКАЗЧИК: ФГАОУ ВО \"УрФУ имени первого Президента России Б.Н. Ельцина\"", body)
-    sheet.write_merge(5, 5, 0, 3, "Получатель: УФК по Свердловской области", body); sheet.write_merge(5, 5, 4, 7, "Плательщик: УФК по Свердловской области", body)
-    sheet.write_merge(7, 7, 0, 7, f"Заявка на оплату работ №{bill.number}", title)
-    sheet.write_merge(8, 8, 0, 7, f"От {_date(bill.bill_date)} года ({variables.get('institute', '')})", body)
+    requisites = payment_settings(params)
+    row = 4
+    if not all(value.strip() for value in requisites.values()):
+        sheet.write_merge(row, row, 0, 7, "НЕ ДЛЯ ОПЛАТЫ: реквизиты не заполнены. Требуется проверка бухгалтерии.", header)
+        sheet.row(row).height_mismatch = True
+        sheet.row(row).height = 600
+        row += 1
+    for field, label in PAYMENT_FIELDS.items():
+        for party, start in (("recipient", 0), ("payer", 4)):
+            value = requisites[f"{party}_{field}"] or "НЕ ЗАПОЛНЕНО"
+            prefix = ("ИСПОЛНИТЕЛЬ" if party == "recipient" else "ЗАКАЗЧИК") if field == "organization" else label
+            sheet.write_merge(row, row, start, start + 3, f"{prefix}: {value}", body)
+        # Merged cells do not auto-fit in Excel/LibreOffice. Reserve wrapped lines.
+        line_count = max(sum(max(1, (len(line) + 59) // 60) for line in requisites[f"{party}_{field}"].split('\n')) for party in ("recipient", "payer"))
+        sheet.row(row).height_mismatch = True
+        sheet.row(row).height = min(8190, max(600, (line_count + 1) * 300))
+        row += 1
+    heading_row = row + 1
+    sheet.write_merge(heading_row, heading_row, 0, 7, f"Заявка на оплату работ №{bill.number}", title)
+    sheet.write_merge(heading_row + 1, heading_row + 1, 0, 7, f"От {_date(bill.bill_date)} года ({variables.get('institute', '')})", body)
+    table_row = heading_row + 3
     headers = ["№ п/п", "Наименование работ", "Количество", "", "Цена", "", "", "Стоимость"]
-    for column, value in enumerate(headers): sheet.write(10, column, value, header)
+    for column, value in enumerate(headers): sheet.write(table_row, column, value, header)
     total_amount = Decimal("0")
     for index, order in enumerate(orders, 1):
         amount = Decimal(str(order.total or 0)); quantity = order.printing or 0
         unit = amount / quantity if quantity else Decimal("0")
         values = [index, f"Заказ № {order.id} от УрФУ: {order.title}", quantity, "", float(unit), "", "", float(amount)]
-        for column, value in enumerate(values): sheet.write(11 + index - 1, column, value, money if column in {4, 7} else body)
+        for column, value in enumerate(values): sheet.write(table_row + index, column, value, money if column in {4, 7} else body)
         total_amount += amount
-    total_row = 11 + len(orders)
+    total_row = table_row + 1 + len(orders)
     for column in range(5): sheet.write(total_row, column, "", total)
     sheet.write_merge(total_row, total_row, 5, 6, "ИТОГО", total); sheet.write(total_row, 7, float(total_amount), total)
     footer = total_row + 3
@@ -525,7 +543,11 @@ def register_report_routes(app, current_user):
     def detail(identity: str, request: Request, db: Session = Depends(get_db)):
         actor(request,db,True); row = report_for(identity,db)
         statuses = db.scalars(select(OrderStatus).where(OrderStatus.deleted_at.is_(None)).order_by(OrderStatus.sequence)).all() if row.model == "App\\Order" else []
-        return {"item":serialize_report(row),"params":[param_data(x) for x in params_for(identity,db)],"statuses":[{"id":x.id,"title":x.title} for x in statuses]}
+        result = {"item":serialize_report(row),"params":[param_data(x) for x in params_for(identity,db)],"statuses":[{"id":x.id,"title":x.title} for x in statuses]}
+        if identity == "order_payment":
+            result["item"]["payment_requisites"] = payment_settings({x["alias"]: x for x in result["params"]})
+            result["payment_fields"] = PAYMENT_ALIASES
+        return result
 
     @app.patch("/api/report-settings/{identity}", tags=["reports"])
     def update(identity: str, request: Request, payload: dict, db: Session = Depends(get_db)):
@@ -537,6 +559,23 @@ def register_report_routes(app, current_user):
         if not isinstance(prohibitions,list) or any(not str(x).isdigit() for x in prohibitions): raise HTTPException(422)
         download = payload.get("download",False)
         if not isinstance(download,bool): raise HTTPException(422)
+        requisites = payload.get("payment_requisites")
+        if requisites is not None:
+            if identity != "order_payment" or not isinstance(requisites, dict) or set(requisites) != set(PAYMENT_ALIASES):
+                raise HTTPException(422, "Проверьте набор реквизитов.")
+            if any(not isinstance(value, str) or len(value) > 2000 or '\x00' in value for value in requisites.values()):
+                raise HTTPException(422, "Реквизиты должны быть текстом длиной до 2000 символов.")
+            existing = params_for(identity, db)
+            for alias, value in requisites.items():
+                matches = [param for param in existing if param.alias == alias]
+                if len(matches) > 1:
+                    raise HTTPException(409, "Обнаружены повторяющиеся реквизиты. Требуется сверка настроек.")
+            for alias, value in requisites.items():
+                param = next((param for param in existing if param.alias == alias), None)
+                if param is None:
+                    param = ReportParam(report_id=identity, alias=alias, title=PAYMENT_ALIASES[alias], html=False)
+                    db.add(param)
+                param.value = value
         row.title,row.format,row.orientation,row.download = title,payload["format"],payload["orientation"],download
         row.prohibitions = ",".join(str(x) for x in prohibitions)
         db.commit(); return {"status":"ok"}
@@ -555,6 +594,8 @@ def register_report_routes(app, current_user):
         if not row or row.report_id != identity or row.deleted_at: raise HTTPException(404)
         title,value = payload.get("title"),payload.get("value")
         if not isinstance(title,str) or not title.strip() or len(title)>255 or not isinstance(value,str) or not value.strip(): raise HTTPException(422)
+        if identity == "order_payment" and row.alias in PAYMENT_ALIASES and (len(value) > 2000 or '\x00' in value):
+            raise HTTPException(422, "Реквизиты должны быть текстом длиной до 2000 символов.")
         row.title,row.value = title,value
         db.commit(); return {"status":"ok"}
 
@@ -639,7 +680,11 @@ def register_report_routes(app, current_user):
             bill = db.get(Bill, identity)
             if not bill or bill.deleted_at: raise HTTPException(404)
             if getattr(bill, "status_id", None) is not None and str(bill.status_id) in report.prohibitions.split(","): raise HTTPException(403, "Документ недоступен при текущем статусе.")
-            params = {row.alias: {"title": row.title, "value": row.value} for row in params_for(report_id, db)}
+            configured = params_for(report_id, db)
+            aliases = [row.alias for row in configured if row.alias in PAYMENT_ALIASES]
+            if len(aliases) != len(set(aliases)):
+                raise HTTPException(409, "Обнаружены повторяющиеся реквизиты. Требуется сверка настроек.")
+            params = {row.alias: {"title": row.title, "value": row.value} for row in configured}
             orders = db.scalars(select(Order).where(Order.bill_id == identity, Order.deleted_at.is_(None)).order_by(Order.id)).all()
             variables = payload.get("vars", {}) if isinstance(payload, dict) and isinstance(payload.get("vars", {}), dict) else {}
             variables = {"institute": institute if institute is not None else variables.get("institute", ""), "customer": customer if customer is not None else variables.get("customer", "")}

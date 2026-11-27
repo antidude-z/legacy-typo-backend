@@ -80,7 +80,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F11 | fixed | Versioned additive calculation snapshot DTO, complete print iteration preservation, production identifiers/dimensions/units, normalized legacy/current read adapters, calculation UI and passport material consumers; SQLite, InnoDB/MyISAM, browser and PDF regressions recorded below. |
 | F12 | fixed | Economy XLS now emits independently marked paper, imagesetter, print, afterprint, design, redaction, compile and other-work rows; legacy inactive-markup coefficients are explicit, material breakdown and wide rows are informational, and aggregate-only snapshots are diagnosed. Focused workbook/API and full-suite evidence recorded below. |
 | F13 | fixed | Passport PDF now consumes the normalized F11 snapshot for print passes, finishing parameters/quantities, compilation stages/materials, other works, material units and blank/order comments; wide-format output remains separate and long instructions paginate. Focused PDF and full-suite evidence recorded below. |
-| F14 | unstarted | Payment legal/bank fields. |
+| F14 | fixed | Local controlled recipient/payer requisites, settings UI and XLS content implemented; real-session/workbook and browser acceptance pass. Current banking data and accounting/print approval remain operator-owned rollout gates; see F14 evidence below. |
 | F15 | unstarted | Spreadsheet print settings. |
 | F16 | unstarted | Blank mutation errors and lifecycle UI. |
 | F17 | unstarted | Imposition/divisor validation. |
@@ -1525,3 +1525,60 @@ mutation QA or automatic credential rewrite. Active Compose override:
 /root/backups/s07-candidate-images.yaml with --profile mysql; rework_mysql_data
 preserved. Backup /root/backups/s07-20261126T131043Z and rollback tags retained.
 No restore rehearsal. Publication and independent verification follow.
+
+## F14 payment legal/bank fields — 2026-11-28 (local only)
+
+- Confirmed the missing legacy recipient/payer legal blocks in the XLS builder.
+  Read the review and migration/status documentation, legacy active XLS template,
+  report routes/settings/model, frontend caller and existing workbook/security
+  tests. The actual repositories retain their `legacy-typo-*` names; this existing
+  `docs/review-progress.md` remains the progress log. `scenarios.md` was not read.
+- Added 20 controlled plain-text report settings: organization, beneficiary,
+  personal account, INN, KPP, bank, BIK, unified treasury account, treasury account
+  and address for each party. The settings screen saves them through the existing
+  report-settings capability into existing ReportParam rows; no migration, live
+  data write or archived-bank default seed. Existing signatories are preserved.
+- XLS renders both complete legal blocks ahead of the work table. Leading zeros
+  and line breaks remain text; merged rows reserve wrapped-line height. Totals,
+  active-order filtering, zero-quantity handling and signatures are unchanged.
+  Missing/deleted/empty settings produce explicit missing markers and a prominent
+  `НЕ ДЛЯ ОПЛАТЫ` warning, not apparently valid archived bank data. Duplicate active
+  requisite aliases fail export/save with 409 before writes.
+- Requisite updates validate the full known alias set, plain text <=2000 chars and
+  no NUL; the individual scoped parameter editor applies the same text limit.
+  No new route or authorization bypass. Existing real-session report permission,
+  parent visibility and deleted-parent tests are included in focused validation.
+- Final focused report/requisite/golden/authorization/contract suite: **33/33 in
+  11.518s**, warnings as errors. Tests assert every synthetic field in GET and POST
+  workbook output, leading zeros/newlines, repeated saves, no writes on exports,
+  invalid/denied updates, deleted/missing/duplicate values and individual edits.
+  An initial test setup omitted the borrowed fixture's mysql=False flag; corrected
+  before the successful runs. Golden tests now locate semantic rows instead of
+  assuming the old truncated legal header's fixed row positions.
+- Browser F14 acceptance **1/1 passed in 2.7s**: all 20 settings save/reopen and
+  failed validation retains operator input. Full Chromium suite **38 passed,
+  one opt-in skip in 1.2m**; owned local servers cleaned up. The first broad command
+  exceeded the tool's 30-second limit and is not counted; the logged managed rerun
+  completed successfully. Frontend **30/30** and production build passed.
+- No Docker/MySQL run: no database schema or engine-specific SQL change. No
+  remote access, push, deployment, working-database access or Phase 2 scenario run.
+  Current bank values and accounting/physical print approval remain required before
+  rollout, not proven by synthetic tests or complete configuration. See
+  `docs/f14-payment-requisites.md` for setup and explicit human approval checklist.
+  F15 spreadsheet print metadata remains next and separate.
+- Full backend discovery result will be appended after completion. It started
+  before the final duplicate-export/individual-size guards and additional scoped
+  parameter regression; those final changes are covered by the 33-test rerun.
+  Root evidence: `f14-backend.err`, `f14-browser.txt`, `f14-browser.err`.
+
+### F14 final validation
+
+- Full backend discovery completed: **1121 tests in 479.413s, OK, 313 opt-in
+  skips**, warnings as errors. The final additional scoped-parameter test was
+  added after discovery loaded the module; final focused rerun after all code
+  changes and LF normalization: **33/33 in 9.833s**. No broader pass over an
+  identical final source revision is claimed.
+- Python compilation passed. Staged checks initially identified CRLF whitespace
+  in new files; those files were normalized to LF. Both staged diff checks pass.
+  Browser servers cleaned up and no owned Docker QA container remains. No remote
+  or working-database access was performed.

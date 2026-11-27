@@ -46,10 +46,11 @@ class ReportGoldenDataTests(unittest.TestCase):
             'vars[institute]': 'Golden institute', 'vars[customer]': 'Golden customer'})
         sheet = self.sheet(response)
         self.assertIn('payment-request-20.xls', response.headers['content-disposition'])
-        self.assertEqual(sheet.cell_value(11, 2), 3)
-        self.assertAlmostEqual(sheet.cell_value(11, 4), 10.01 / 3)
-        self.assertEqual(sheet.cell_value(12, 4), 0)
-        self.assertAlmostEqual(sheet.cell_value(13, 7), 12.03)
+        first = next(row for row in range(sheet.nrows) if sheet.cell_value(row, 1) == 'Заказ № 21 от УрФУ: First golden product')
+        self.assertEqual(sheet.cell_value(first, 2), 3)
+        self.assertAlmostEqual(sheet.cell_value(first, 4), 10.01 / 3)
+        self.assertEqual(sheet.cell_value(first + 1, 4), 0)
+        self.assertAlmostEqual(sheet.cell_value(first + 2, 7), 12.03)
         values = [str(cell) for row in sheet._cell_values for cell in row]
         for alias in ['prorector', 'zam_prorectora', 'boss', 'buh', 'pfu']:
             self.assertTrue(any(f'Golden-{alias}' in cell for cell in values))
@@ -73,7 +74,9 @@ class ReportGoldenDataTests(unittest.TestCase):
         self.assertAlmostEqual(float(reader.pages[0].mediabox.width), 595.28, places=1)
         self.db.add(Bill(id=30, number='EMPTY', amount=999)); self.db.commit()
         empty = self.client.get('/reports/order_payment/item/30')
-        self.assertEqual(self.sheet(empty).cell_value(11, 7), 0)
+        empty_sheet = self.sheet(empty)
+        total_row = next(row for row in range(empty_sheet.nrows) if empty_sheet.cell_value(row, 5) == 'ИТОГО')
+        self.assertEqual(empty_sheet.cell_value(total_row, 7), 0)
         self.db.get(Bill, 30).deleted_at = datetime(2024, 1, 1); self.db.commit()
         for name in ['order_shipping', 'order_payment']:
             self.assertEqual(self.client.get(f'/reports/{name}/item/30').status_code, 404)
