@@ -75,7 +75,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F06 | fixed | Local-only: validated save-then-calculate sequence, separate save-only close, child-only refresh, dirty-state report gating and durable input freshness checks. Local API/browser regressions pass. |
 | F07 | fixed | Local-only: operation create/edit activates the corresponding markup, preserves percentages, upserts missing historical rows and merges activation into dirty parent state. API/browser regressions pass. |
 | F08 | fixed | Local-only bespoke title/unit-price/currency/quantity workflow, assigned-price copying and shared-history isolation; SQLite, browser and disposable Docker MySQL validation recorded below. F21/MyISAM atomicity remains separate. |
-| F09 | unstarted | Duplicate payroll assignment and concurrency. |
+| F09 | fixed | Local-only global claim exclusion, serialized create/detail/export/update paths, read-only duplicate audit and fail-closed draft reconciliation; SQLite, InnoDB/MyISAM concurrency and browser acceptance passed. Historical reconciliation remains operator-owned. |
 | F10 | unstarted | Payroll deductions. |
 | F11 | unstarted | Calculation snapshot completeness. |
 | F12 | unstarted | Economy markup aggregation. |
@@ -88,6 +88,70 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
+
+## F09 payroll claim integrity — 2026-11-27 (local only)
+
+- Inspected legacy PayrollController backlog selection, current refresh/create/
+  update/detail/export, models, authorization, existing lock implementation and
+  frontend. Draft refresh now excludes orders assigned to any other statement,
+  regardless of period, manager, statement status or orphaned payroll parent.
+  Current rows retain their percentage and refresh normally; ineligible current
+  rows are released as before. No date filter was added: eligible backlog remains.
+- Every payroll create/detail/export/update enters a dedicated database-scoped
+  payroll writer lock through commit. Existing security lock mechanics are reused
+  with a separate namespace; the default security lock name/behavior is unchanged.
+  MySQL holds a dedicated connection GET_LOCK through commit, including MyISAM;
+  SQLite uses the existing cross-process OS file lock. Pre-lock read snapshots are
+  discarded, identity maps expired, and actor permissions rechecked by handlers.
+  Lock timeout/unsupported database fails closed. Readers still do not refresh/write.
+- Historical duplicates are not deleted, reassigned or overwritten. New read-only
+  CLI: `python -m app.audit_payroll_claims` reports order IDs and assignment/payroll
+  IDs, including duplicates within one statement and orphaned claims. An affected
+  draft's refresh/export/update fails with 409 before writes, requiring explicit
+  operator reconciliation; paid snapshots remain readable/exportable unchanged.
+  No uniqueness constraint or schema migration is applied over unaudited data.
+- Browser acceptance uncovered an existing UI defect: choosing Paid immediately
+  disabled Save. Editability now follows the last saved status, so a draft can
+  persist Paid while already-paid statements remain UI read-only. Busy edit fields
+  are disabled. Backend paid-reopening policy is unchanged, pending domain approval.
+- Real-session regressions use disposable data: paid/unpaid prior claims exclude
+  new periods; current percentages refresh; old backlog qualifies; ineligible rows
+  release; duplicate audit and 409 paths preserve every modeled table and paid
+  exports. Concurrent clients use independent sessions/cookies and synchronized
+  starts: different-period creates, same-period reuse, and competing detail/export
+  refresh each leave exactly one claim. No mocked authorization is used.
+- Local SQLite targeted validation: 8/8 initially; final expanded focused payroll/
+  S10 suite **38/38 passed in 29.740s**, warnings treated as errors.
+- Disposable local Docker MySQL: **16/16 InnoDB passed in 28.297s** and **16/16
+  MyISAM passed in 26.879s**, no skips. Includes concurrent claim cases and inherited
+  authorization checks. Initial MySQL attempt exposed shared expired ORM access in
+  the test worker, fixed by capturing the scalar manager ID before threading;
+  production sessions were already independent. Owned tmpfs container removed.
+- Final Chromium: **5/5 F06–F09 workflows passed in 10.5s**. F09 creates a January
+  statement for a 2020 backlog order, verifies no February duplicate while January
+  is draft, marks January paid through UI, and verifies no March duplicate.
+  Frontend **30/30 unit tests**, production build and diff checks pass.
+- Final full backend discovery: **955 tests in 392.718s, OK, 282 opt-in skips**,
+  warnings treated as errors. An earlier discovery run loaded the concurrency
+  module before its scalar-ID fixture correction and failed that one test; it is
+  superseded by this final run, not counted as a pass.
+- Complete Chromium rerun: **35 passed, 1 opt-in skip in 1.1m**. An older wide-order
+  workflow omitted the now-required F02 dimensions; added explicit width/height
+  fixture inputs, with no application behavior change. First broad run's one
+  failure is superseded by this corrected complete browser run.
+- Evidence at root:
+  `f09-backend.err`, `f09-focused.err`, `f09-mysql-final.err`,
+  `f09-browser-final.txt` and companion error logs.
+- Final complete logs: `f09-backend-final.err`, `f09-browser-all-final.txt` and
+  `f09-browser-all-final.err`. Python compilation and both diff checks pass.
+- Limits: cooperative application writers only. Direct DBA/third-party writers and
+  restores must stop payroll writers. MyISAM crash/partial-write recovery remains
+  F21; named locks prevent concurrent duplicate claims, not transactional rollback.
+  Live historical duplicate inventory/reconciliation was NOT performed: no server
+  or working database accessed. Run the read-only audit and obtain accounting
+  approval before rollout; do not automatically repair paid statements. F10 payroll
+  deductions remain next. No remote push/deployment; Phase 2 remains deferred and
+  scenarios.md was not read.
 
 ## F08 bespoke other work and assigned prices — 2026-11-27 (local only)
 

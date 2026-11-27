@@ -23,13 +23,13 @@ ADMIN_PERMISSION = 'view_menu_options_permissions'
 
 
 @contextmanager
-def security_lock(db):
+def security_lock(db, namespace='security'):
     engine = db.get_bind()
     if engine.dialect.name == 'mysql':
         # Keep this dedicated connection checked out until after the caller's
         # commit; a Session commit must not return the lock owner to the pool.
         with engine.connect() as owner:
-            name = 'typography-security-' + hashlib.sha256(str(engine.url.database).encode()).hexdigest()[:32]
+            name = 'typography-' + namespace + '-' + hashlib.sha256(str(engine.url.database).encode()).hexdigest()[:32]
             acquired = owner.scalar(text('SELECT GET_LOCK(:name, 10)'), {'name': name})
             if acquired != 1:
                 raise HTTPException(503, 'Security administration is busy; retry.')
@@ -41,7 +41,7 @@ def security_lock(db):
     elif engine.dialect.name == 'sqlite':
         database = engine.url.database
         key = str(Path(database).resolve()) if database and database != ':memory:' else str(id(engine))
-        path = Path(tempfile.gettempdir()) / ('typography-security-' + hashlib.sha256(key.encode()).hexdigest() + '.lock')
+        path = Path(tempfile.gettempdir()) / ('typography-' + namespace + '-' + hashlib.sha256(key.encode()).hexdigest() + '.lock')
         with path.open('a+b') as handle:
             handle.seek(0); handle.write(b'0'); handle.flush()
             deadline = time.monotonic() + 10

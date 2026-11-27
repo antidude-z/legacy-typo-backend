@@ -12,6 +12,7 @@ from fastapi.responses import Response
 from .db import get_db
 from .models import Bill, Order, Payroll, PayrollOrder, User
 from .php_serialization import loads
+from .payroll_safety import duplicate_claims, payroll_writer
 
 
 def _details(raw):
@@ -117,8 +118,13 @@ def register_payroll_routes(app, current_user):
         return user
 
     def refresh(row, db):
+        duplicates = duplicate_claims(db)
+        if any(item['payroll_id'] == row.id for group in duplicates for item in group['assignments']):
+            raise HTTPException(409, 'Duplicate payroll claims require operator reconciliation; no rows changed.')
         existing = {item.order_id: item for item in db.scalars(select(PayrollOrder).where(PayrollOrder.payroll_id == row.id)).all()}
-        eligible = db.scalars(select(Order).join(Bill, Bill.id == Order.bill_id).where(Order.user_id == row.user_id, Order.deleted_at.is_(None), Bill.paid.is_(True), Bill.closed.is_(True), Bill.filed.is_(True))).all()
+        claimed_elsewhere = select(PayrollOrder.id).where(
+            PayrollOrder.order_id == Order.id, PayrollOrder.payroll_id != row.id).exists()
+        eligible = db.scalars(select(Order).join(Bill, Bill.id == Order.bill_id).where(Order.user_id == row.user_id, Order.deleted_at.is_(None), Bill.paid.is_(True), Bill.closed.is_(True), Bill.filed.is_(True), ~claimed_elsewhere)).all()
         eligible_ids = set()
         for order in eligible:
             if not order.bill: continue
@@ -151,6 +157,7 @@ def register_payroll_routes(app, current_user):
         return {"can_edit": user.has_permission('edit_reports_payrolls'), "managers": [{"id": user.id, "title": f"{user.surname or ''} {user.name}".strip()} for user in db.scalars(select(User).where(User.deleted_at.is_(None)).order_by(User.surname)).all()]}
 
     @app.post("/api/reports/payrolls", tags=["reports"])
+    @payroll_writer
     def create(request: Request, payload: dict, db: Session = Depends(get_db)):
         actor(request, db, True)
         try:
@@ -165,6 +172,7 @@ def register_payroll_routes(app, current_user):
         return {"id": row.id}
 
     @app.get("/api/reports/payrolls/{identity}", tags=["reports"])
+    @payroll_writer
     def detail(identity: int, request: Request, db: Session = Depends(get_db)):
         user = actor(request, db); row = db.get(Payroll, identity)
         if not row: raise HTTPException(404)
@@ -174,6 +182,7 @@ def register_payroll_routes(app, current_user):
         return {"item": serialize(row, db), "markups": list(range(16)), "can_edit": user.has_permission('edit_reports_payrolls')}
 
     @app.get("/reports/payrolls/{identity}/export", tags=["reports"])
+    @payroll_writer
     def export(identity: int, request: Request, db: Session = Depends(get_db)):
         user = actor(request, db)
         row = db.get(Payroll, identity)
@@ -189,10 +198,13 @@ def register_payroll_routes(app, current_user):
         })
 
     @app.patch("/api/reports/payrolls/{identity}", tags=["reports"])
+    @payroll_writer
     def update(identity: int, request: Request, payload: dict, db: Session = Depends(get_db)):
         actor(request, db, True); row = db.get(Payroll, identity)
         if not row: raise HTTPException(404)
         if row.status == "calc":
+            if any(item['payroll_id'] == row.id for group in duplicate_claims(db) for item in group['assignments']):
+                raise HTTPException(409, 'Duplicate payroll claims require operator reconciliation; no rows changed.')
             try: row.salary = _number(payload.get("salary", 0))
             except (ValueError, TypeError): raise HTTPException(422, "Некорректный оклад.")
             for item_id, percent in (payload.get("markups", {}) or {}).items():

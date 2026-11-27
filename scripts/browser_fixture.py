@@ -56,6 +56,12 @@ def main():
             db.add(Prepress(title='Browser prepress'))
         if not args.mysql_clone:
             from datetime import date
+            from app.models import Order
+            manager = db.scalar(select(User).where(User.email == 'browser@example.test'))
+            db.add(Bill(id=89301, number='F09 backlog', amount=100, paid=True, closed=True, filed=True))
+            db.add(Order(id=89301, title='F09 unpaid commission backlog', order_type='poly', status_id=1,
+                         printing=10, total=100, user_id=manager.id, bill_id=89301,
+                         order_date=date(2020, 1, 1)))
             from app.models import Paper, Price
             db.add(Prepress(id=89201, title='F07 priced prepress'))
             db.add(Price(priceable_type='App\\Prepress', priceable_id=89201, amount=4,
