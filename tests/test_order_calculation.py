@@ -6,7 +6,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.db import Base
-from app.models import Blank, Compile, CompileStage, CompileStageMaterial, Material, Order, OrderCompile, OrderMarkup, OrderOtherWork, OtherWork, Paper, Price, Rate
+from app.models import (Blank, Compile, CompileStage, CompileStageMaterial, Material, Order,
+                        OrderCompile, OrderMarkup, OrderOtherWork, OtherWork, Paper, Price,
+                        Printer, PrinterProcess, PrinterProcessStage, Rate)
 from app.orders import calculate_order, create_order, serialize_order_detail
 
 
@@ -44,6 +46,35 @@ class OrderCalculationTests(unittest.TestCase):
         self.assertIn('s:7:"markups";', stored)
         self.assertIn('s:8:"printing";i:100;', stored)
         self.assertEqual(self.db.get(Order, 1).total, 250)
+
+    def test_multi_imposition_print_iterations_and_production_metadata_round_trip(self):
+        printer = Printer(id=1, title="Press", production_poly=True)
+        process = PrinterProcess(id=1, title="四色", printer_id=1, colors_front=1, colors_back=0)
+        stage = PrinterProcessStage(id=1, title="Pass", printer_process_id=1, together=1, colors=1, waste=1, weight=1)
+        blank = Blank(id=1, order_id=1, title="Two impositions", paper_id=1, printer_id=1,
+                      paper_price=2, details_per_sheet=1, details_per_blank=1,
+                      different_details=2, cutting=1, colors_front=1, colors_back=0)
+        self.db.add_all([self.order, self.paper, printer, process, stage, blank,
+                         Price(priceable_type="App\\PrinterProcessStage", priceable_id=1,
+                               amount=10, currency="RUB", actual_from=0,
+                               actual_since=date(2020, 1, 1))])
+        self.db.commit()
+        result = calculate_order(self.db, self.order)
+        detail = result["blanks"][1]["details"]
+        self.assertEqual(len(detail["print_iterations"]), 2)
+        self.assertEqual(sum(Decimal(item["cost"]) for item in detail["print_iterations"]),
+                         Decimal(result["components"]["print"]))
+        self.assertEqual([item["pl_start"] for item in detail["print_iterations"]], [50, 50])
+        self.assertEqual(Decimal(result["components"]["print"]), 1020)
+        self.assertEqual(sum(Decimal(stage["cost"]) for stage in detail["print"]["stages"]), 1020)
+        self.assertEqual(detail["production"]["printer_id"], 1)
+        self.assertEqual(detail["production"]["colors_front"], 1)
+        self.assertEqual(detail["production"]["cutting"], 1)
+        self.db.expire_all()
+        from app.php_serialization import loads
+        stored = loads(self.db.get(Order, 1).calc_details)
+        self.assertEqual(stored["_snapshot_schema"], "typography.calculation.v2")
+        self.assertEqual(len(stored["blanks"][1]["details"]["print_iterations"]), 2)
 
     def test_create_order_preserves_sale_total_and_wide_dimensions(self):
         wide = create_order(self.db, 7, "wide", {

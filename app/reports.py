@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from .db import get_db
 from .models import Bill, Blank, Order, OrderMarkup, OrderStatus, Report, ReportParam
 from .php_serialization import loads
+from .calculation_snapshot import normalize_snapshot, production_materials
 from .resource_reads import readable_resource, require_resource_read
 
 
@@ -122,8 +123,9 @@ def build_economy_xls(order, report, calc_details):
         if not isinstance(blank, dict): continue
         info = blank.get("details", {}) if isinstance(blank.get("details"), dict) else {}
         paper = info.get("paper", {}) if isinstance(info.get("paper"), dict) else {}
-        printing = info.get("print", {}) if isinstance(info.get("print"), dict) else {}
-        blank_rows.append([identity, info.get("title", ""), paper.get("paper_list_count", ""), printing.get("colors_front", ""), printing.get("colors_back", ""), "", "", marked_cost(blank.get("cost"), "print")])
+        printing = info.get("print", {}) if isinstance(info.get("print", {}), dict) else {}
+        production = info.get("production", {}) if isinstance(info.get("production", {}), dict) else {}
+        blank_rows.append([identity, info.get("title", ""), paper.get("paper_list_count", ""), production.get("colors_front", printing.get("colors_front", "")), production.get("colors_back", printing.get("colors_back", "")), production.get("cutting", ""), production.get("units", {}).get("paper", "") if isinstance(production.get("units", {}), dict) else "", marked_cost(blank.get("cost"), "print")])
     section("Заготовки и печать", ["ID", "Заготовка", "Листы", "Цветность лицевая", "Цветность оборот", "", "", "Стоимость"], blank_rows or [["", "Нет данных", "", "", "", "", "", 0]], "blanks")
     work_rows = []
     for key, label in (("design", "Дизайн/препресс"), ("redaction", "Редактура"), ("compile", "Сборка"), ("other_works", "Прочие работы")):
@@ -329,6 +331,7 @@ def build_passport_pdf(order, report, blanks, calc_details):
     emits only fields represented by the migrated models and stored calculation
     details, leaving unsupported values blank instead of fabricating them.
     """
+    calc_details = normalize_snapshot(calc_details)
     assets = Path(__file__).parent / "assets"
     if "Passport" not in pdfmetrics.getRegisteredFontNames():
         pdfmetrics.registerFont(TTFont("Passport", str(assets / "DejaVuSans.ttf")))
@@ -369,7 +372,7 @@ def build_passport_pdf(order, report, blanks, calc_details):
         detail = detail if isinstance(detail, dict) else {}
         paper_detail = detail.get("details", {}).get("paper", {}) if isinstance(detail.get("details", {}), dict) else {}
         print_detail = detail.get("details", {}).get("print", {}) if isinstance(detail.get("details", {}), dict) else {}
-        rows.append([blank.title, " ".join(x for x in [type_title, paper_title] if x), format_title,
+        rows.append([blank.title, " ".join(x for x in [type_title, paper_title] if x), paper_detail.get("print_list_size") or format_title,
                      _safe_pdf_value(paper.weight if paper else ""),
                      _safe_pdf_value(blank.printer.title if blank.printer else ""),
                      f"{blank.colors_front}/{blank.colors_back}",
@@ -383,18 +386,8 @@ def build_passport_pdf(order, report, blanks, calc_details):
     story.append(Spacer(1, 4*mm))
     story.append(Paragraph("Материалы", styles["Heading"]))
     material_rows = [["Материал", "Ед. измерения", "Количество", "Примечание"]]
-    for blank in blanks:
-        detail = details_blanks.get(str(blank.id), details_blanks.get(blank.id, {}))
-        detail = detail if isinstance(detail, dict) else {}
-        for section in (detail.get("details", {}).get("afterprint", []), detail.get("details", {}).get("compile", [])):
-            if not isinstance(section, (list, dict)): continue
-            values = section.values() if isinstance(section, dict) else section
-            for item in values:
-                if not isinstance(item, dict): continue
-                stages = item.get("stages", []) if isinstance(item.get("stages", []), (list, dict)) else []
-                for stage in (stages.values() if isinstance(stages, dict) else stages):
-                    for material in (stage.get("materials", {}).values() if isinstance(stage, dict) and isinstance(stage.get("materials"), dict) else []):
-                        if isinstance(material, dict): material_rows.append([_safe_pdf_value(material.get("title")), _safe_pdf_value(material.get("measure")), _safe_pdf_value(material.get("quantity")), ""])
+    for material in production_materials(calc_details):
+        material_rows.append([_safe_pdf_value(material.get("title")), _safe_pdf_value(material.get("measure")), _safe_pdf_value(material.get("quantity")), ""])
     if len(material_rows) == 1: material_rows.append(["Нет данных", "", "", ""])
     material_table = Table(cells(material_rows), colWidths=widths([75,35,35,70]), repeatRows=1)
     material_table.setStyle(TableStyle([("GRID", (0,0), (-1,-1), .4, colors.black), ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#dddddd")), ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 7)]))

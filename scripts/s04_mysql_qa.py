@@ -16,7 +16,7 @@ def docker(*args, **kwargs):
 def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--finding', choices=('S04', 'S05', 'S06', 'S07', 'S09', 'S10', 'S11', 'S12', 'S12F', 'F08', 'F09', 'F10'), default='S04')
+    parser.add_argument('--finding', choices=('S04', 'S05', 'S06', 'S07', 'S09', 'S10', 'S11', 'S12', 'S12F', 'F08', 'F09', 'F10', 'F11'), default='S04')
     finding = parser.parse_args().finding
     backend = Path(__file__).resolve().parents[1]
     name = 'typography-s04-qa-' + uuid4().hex[:12]
@@ -59,6 +59,7 @@ def main():
                      else 'tests.test_other_work_mysql.MySQLOtherWorkTests' if finding == 'F08'
                      else 'tests.test_payroll_claims_mysql.MySQLPayrollClaimTests' if finding == 'F09'
                      else 'tests.test_payroll_deductions_mysql.MySQLPayrollDeductionTests' if finding == 'F10'
+                     else 'tests.test_snapshot_mysql.MySQLSnapshotTests' if finding == 'F11'
                      else 'tests.test_review_s12_final_mysql')
             subprocess.run([sys.executable, '-W', 'error', '-m', 'unittest',
                             suite, '-v'],

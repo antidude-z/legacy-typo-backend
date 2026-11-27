@@ -77,7 +77,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F08 | fixed | Local-only bespoke title/unit-price/currency/quantity workflow, assigned-price copying and shared-history isolation; SQLite, browser and disposable Docker MySQL validation recorded below. F21/MyISAM atomicity remains separate. |
 | F09 | fixed | Local-only global claim exclusion, serialized create/detail/export/update paths, read-only duplicate audit and fail-closed draft reconciliation; SQLite, InnoDB/MyISAM concurrency and browser acceptance passed. Historical reconciliation remains operator-owned. |
 | F10 | fixed | Local-only snapshot deduction adapter, contractor-inclusive commission shared by refresh/percent edits, once-per-order compilation materials and paid snapshot preservation; expected-value API/XLS/browser regressions recorded below. |
-| F11 | unstarted | Calculation snapshot completeness. |
+| F11 | fixed | Versioned additive calculation snapshot DTO, complete print iteration preservation, production identifiers/dimensions/units, normalized legacy/current read adapters, calculation UI and passport material consumers; SQLite, InnoDB/MyISAM, browser and PDF regressions recorded below. |
 | F12 | unstarted | Economy markup aggregation. |
 | F13 | unstarted | Passport production instructions/materials. |
 | F14 | unstarted | Payment legal/bank fields. |
@@ -90,6 +90,52 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F21 | unstarted | Atomic calculation persistence. |
 
 ## F10 payroll deductions — 2026-11-27 (local only)
+
+## F11 calculation snapshot completeness — 2026-11-27 (local only)
+
+- Reproduced the cited loss: the legacy/current calculation loop accumulated all
+  print costs but the rework assigned `details.print` only to the final iteration.
+  Legacy afterprint snapshots also use assignment/iteration keyed maps while the
+  current calculator uses `steps -> details`; compilation is order-level, not
+  blank-level. Existing report/UI consumers each assumed only one shape.
+- Recalculation now writes an additive versioned snapshot (`_snapshot_version: 2`,
+  `_snapshot_schema: typography.calculation.v2`) while retaining legacy top-level
+  keys. Each blank stores `print_iterations` with index, start/end sheet counts,
+  status, cost, printer/process identifiers and every stage. The compatibility
+  `print` summary contains the total print cost and flattened stages, so existing
+  payroll/economy readers remain valid while new consumers can display every pass.
+- Blank production details now preserve blank/printer/process/paper/material IDs,
+  colors, cutting, comments, dimensions, units, sheet size/format lookup, paper
+  format/weight, plate settings and component totals. Print and afterprint stage
+  records include identifiers, waste, fitting, repeats/payment counts, costs and
+  material IDs/measure units. Afterprint summaries retain initial/final sheet
+  counts, count-on-sheet, payment count and assignment parameters.
+- New read-only `calculation_snapshot` adapter normalizes PHP keyed maps, JSON/list
+  snapshots and current v2 snapshots without writing or consulting live prices.
+  It explicitly marks unknown historical completeness and does not fabricate
+  missing print passes, dimensions or units. API order detail exposes the adapted
+  snapshot; stored bytes are unchanged on reads. Passport materials use the same
+  adapter, traversing afterprint iterations and order-level compilation once.
+- Calculation UI renders all print iterations, production dimensions, recovered
+  sheet format and material units. Passport now uses stored sheet size and the
+  normalized material walker. Full production instruction/comment layout remains
+  F13; transactional snapshot persistence/crash recovery remains F21.
+- Deterministic multi-imposition fixture: 100 printing, two 50-sheet iterations,
+  one sheet waste each, stage price 10 => each pass 510 and print total 1020;
+  print-stage subtotals equal the component total. Printer field recovers 320x450
+  sheet size for cutting 2. Finishing and compilation material measures survive
+  PHP serialization and API reload.
+- Focused order/snapshot/report/payroll regressions: **53 passed**; API/PDF
+  acceptance suite: **32 passed**. Frontend tests: **30 passed**; production build
+  passed. Disposable Docker MySQL F11 acceptance: **13/13 InnoDB** and **13/13
+  MyISAM**, including API reload, PDF extraction and historical read-only bytes.
+- Complete browser suite: **37 passed, 1 opt-in skip in 1.2m**. The F11 workflow
+  recalculates, checks both 510 print passes, sheet format and material units,
+  reloads, and checks the same production details again. Full backend discovery:
+  **1085 tests in 445.519s, OK, 313 opt-in skips**, warnings treated as errors.
+  No deployment, push, working-database read/write, or historical snapshot rewrite
+  was performed. Root evidence: `f11-backend.err`, `f11-focused-final.err`,
+  `f11-mysql.err`, `f11-browser.txt` and companion logs.
 
 - Inspected the review, legacy payroll refresh/create/update formulas, legacy
   BlankAfterprint/Order calculation structures, current calculators/storage,

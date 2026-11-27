@@ -9,6 +9,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from .php_serialization import dumps as php_dumps, loads as php_loads
 from .blank_afterprints import decode_parameters, serialize_afterprint
+from .calculation_snapshot import SCHEMA, VERSION, read_snapshot
 
 from .models import (
     Action, Afterprint, AfterprintParameter, AfterprintParameterValue, AfterprintStage, AfterprintStageMaterial, Bill, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, CompileStageMaterial, Customer, Material, Order, OrderCompile, OrderMarkup, OrderOtherWork,
@@ -288,6 +289,7 @@ def serialize_order_detail(db: Session, order: Order, include_deleted: bool = Fa
             "redactions": [serialize_operation(item, "redaction", "redaction") for item in active(OrderRedaction)],
         },
         "calculation": {
+            "snapshot": read_snapshot(order.calc_details),
             "freshness": freshness,
             "total": str(order.total or 0),
             "sale_total": str(order.total or 0),
@@ -451,8 +453,8 @@ def calculate_printer(db: Session, printer_id: int, printing: int, colors_front:
             price = resolve_price(db, "App\\PrinterProcessStage", stage.id, payment_count, order_date, currency)
             cost = price["amount"] * payment_count
             total += cost
-            stage_details.append({"side": side, "title": stage.title, "pl_count": pl_count, "repeats": repeats, "together": together, "payment_count": payment_count, "price": str(price["amount"]), "cost": str(cost), "price_found": price["found"]})
-    return {"result": total, "pl_count": pl_count, "details": {"title": ("Печать отдельно лица и оборота: " if separate else "Печать в один проход (лицо+оборот): ") + process.title, "stages": stage_details}, "status": "calculated" if all(item["price_found"] for item in stage_details) else "missing_prices"}
+            stage_details.append({"id": stage.id, "process_id": process.id, "waste": stage.waste, "colors": stage.colors, "side": side, "title": stage.title, "pl_count": pl_count, "repeats": repeats, "together": together, "payment_count": payment_count, "price": str(price["amount"]), "cost": str(cost), "price_found": price["found"]})
+    return {"result": total, "pl_count": pl_count, "details": {"printer_id": printer_id, "process_id": process.id, "pl_start": printing, "pl_count": pl_count, "title": ("Печать отдельно лица и оборота: " if separate else "Печать в один проход (лицо+оборот): ") + process.title, "stages": stage_details}, "status": "calculated" if all(item["price_found"] for item in stage_details) else "missing_prices"}
 
 
 def calculate_afterprint(db: Session, blank: Blank, start_pl_count: int, afterprint_id: int, count_on_pl: int = 1, order_type: str = "poly", order_date: date | None = None, currency: str = "RUB") -> dict:
@@ -467,6 +469,8 @@ def calculate_afterprint(db: Session, blank: Blank, start_pl_count: int, afterpr
     pl_count = start_pl_count
     total = Decimal("0")
     details = []
+    initial_pl_count = pl_count
+    non_fitting_payment_count = Decimal("0")
     missing_price = False
     for stage in stages:
         together = max(stage.together, 1)
@@ -476,6 +480,8 @@ def calculate_afterprint(db: Session, blank: Blank, start_pl_count: int, afterpr
         stage_cost = price["amount"] * payment_count
         total += stage_cost
         missing_price = missing_price or not price["found"]
+        if not stage.fitting:
+            non_fitting_payment_count = payment_count
         materials = []
         for material in db.scalars(select(AfterprintStageMaterial).where(AfterprintStageMaterial.afterprint_stage_id == stage.id, AfterprintStageMaterial.deleted_at.is_(None))).all():
             quantity = Decimal(material.quantity or 0) * payment_count
@@ -483,9 +489,9 @@ def calculate_afterprint(db: Session, blank: Blank, start_pl_count: int, afterpr
             material_cost = material_price["amount"] * quantity
             # Legacy BlankAfterprint::calc reports materials but returns stage costs only.
             missing_price = missing_price or not material_price["found"]
-            materials.append({"title": material.material.title if material.material else "", "quantity": str(quantity), "price": str(material_price["amount"]), "cost": str(material_cost), "price_found": material_price["found"]})
-        details.append({"title": stage.title, "pl_count": pl_count, "together": together, "waste": stage.waste, "payment_count": payment_count, "price": str(price["amount"]), "cost": str(stage_cost), "price_found": price["found"], "materials": materials})
-    return {"result": total, "pl_count": pl_count, "status": "missing_prices" if missing_price else "calculated", "details": {"title": afterprint.title, "stages": details}}
+            materials.append({"id": material.material_id, "title": material.material.title if material.material else "", "measure": material.material.measure.short if material.material and material.material.measure else "", "quantity": str(quantity), "price": str(material_price["amount"]), "cost": str(material_cost), "price_found": material_price["found"]})
+        details.append({"id": stage.id, "title": stage.title, "pl_count": pl_count, "together": together, "waste": stage.waste, "fitting": bool(stage.fitting), "payment_count": payment_count, "price": str(price["amount"]), "cost": str(stage_cost), "price_found": price["found"], "materials": materials})
+    return {"result": total, "pl_count": pl_count, "status": "missing_prices" if missing_price else "calculated", "details": {"title": afterprint.title, "pl_start": initial_pl_count, "pl_count": pl_count, "count_on_pl": str(count_on_pl), "payment_count": str(non_fitting_payment_count), "non_fitting_payment_count": str(non_fitting_payment_count), "stages": details}}
 
 
 def afterprint_count(parameters: str | None) -> Decimal:
@@ -522,7 +528,7 @@ def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date 
         cost = price["amount"] * payment_count
         total += cost
         missing |= not price["found"]
-        stages.append({"title": stage.title, "pl_count": count, "payment_count": payment_count, "price": price["amount"], "cost": cost})
+        stages.append({"id": stage.id, "process_id": process.id, "waste": stage.waste, "together": stage.together, "title": stage.title, "pl_count": count, "payment_count": payment_count, "price": price["amount"], "cost": cost})
     return {"result": total, "pl_count": count, "status": "missing_prices" if missing else "calculated", "details": {"title": process.title, "stages": stages}}
 
 
@@ -578,23 +584,37 @@ def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RU
             missing.extend([] if calc["status"] == "calculated" else [f"afterprint:{assignment.afterprint_id}"])
             resulting_steps[index] = calc["pl_count"]
             after_details.append(calc)
-        details["afterprint"].append({"id": assignment.afterprint_id, "steps": after_details})
+        details["afterprint"].append({"id": assignment.afterprint_id, "assignment_id": assignment.id,
+                                     "parameters": assignment.parameters, "steps": after_details})
 
-    printer_calc = {"result": Decimal("0"), "pl_count": resulting_steps[-1] if resulting_steps else printing, "status": "skipped"}
+    print_iterations = []
+    printer_calc = {"result": Decimal("0"), "pl_count": resulting_steps[-1] if resulting_steps else printing, "status": "skipped", "details": {"title": "Без печати", "stages": []}}
     if blank.printer_id:
         for index, count in enumerate(resulting_steps):
+            print_start = count
             printer_calc = calculate_wide_printer(db, blank, count, order.order_date) if order.order_type == "wide" else calculate_printer(db, blank.printer_id, count, blank.colors_front, blank.colors_back, order.order_date, None, currency)
             total += printer_calc["result"]
             components["print"] += printer_calc["result"]
             resulting_steps[index] = printer_calc["pl_count"]
             if printer_calc["status"] not in {"calculated", "skipped"}:
                 missing.append(f"printer:{blank.printer_id}")
-        details["print"] = printer_calc["details"]
+            print_iterations.append({"index": index, "pl_start": print_start, "pl_count": printer_calc["pl_count"], "cost": str(printer_calc["result"]), "status": printer_calc["status"], "details": printer_calc["details"]})
+        details["print"] = {**printer_calc["details"], "cost": str(components["print"]),
+                            "stages": [stage for iteration in print_iterations for stage in iteration["details"].get("stages", [])]}
     else:
         details["print"] = {"title": "Без печати", "stages": []}
+    details["print_iterations"] = print_iterations
 
     final_sheets = sum(resulting_steps)
     cutting = max(int(blank.cutting or 1), 1)
+    details["production"] = {
+        "blank_id": blank.id, "printer_id": blank.printer_id, "printer_process_id": blank.printer_process_id,
+        "paper_id": blank.paper_id, "material_id": blank.material_id,
+        "comments": blank.comments,
+        "width": str(blank.width or 0), "height": str(blank.height or 0),
+        "colors_front": blank.colors_front, "colors_back": blank.colors_back, "cutting": cutting,
+        "units": {"dimensions": "m" if order.order_type == "wide" else "mm", "area": "m²" if order.order_type == "wide" else "", "paper": "лист" if blank.paper else (blank.material.measure.short if blank.material and blank.material.measure else "")},
+    }
     if order.order_type == "wide":
         quantity = Decimal(final_sheets) * Decimal(str(blank.width or 0)) * Decimal(str(blank.height or 0))
         price = {"amount": Decimal(blank.paper_price or 0), "found": blank.material is not None}
@@ -609,6 +629,19 @@ def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RU
     components["paper"] = cost
     details["paper"]["print_list_count"] = final_sheets
     details["paper"]["cutting"] = cutting
+    details["paper"]["print_list_size"] = ""
+    details["paper"]["measure"] = details["production"]["units"]["paper"]
+    details["paper"].update({"paper_id": blank.paper_id, "material_id": blank.material_id,
+                             "format_id": blank.paper.format_id if blank.paper else None,
+                             "weight": blank.paper.weight if blank.paper else None})
+    if blank.paper and blank.printer_id:
+        field = db.scalar(select(PrinterField).where(
+            PrinterField.printer_id == blank.printer_id,
+            PrinterField.paper_format_id == blank.paper.format_id,
+            PrinterField.pieces == cutting, PrinterField.deleted_at.is_(None)).order_by(PrinterField.id))
+        if field:
+            details["paper"].update({"printer_field_id": field.id, "print_list_size": f"{field.paper_width}x{field.paper_height}",
+                                    "print_list_width": field.paper_width, "print_list_height": field.paper_height})
     if not price["found"]:
         missing.append("paper_or_material")
 
@@ -621,10 +654,14 @@ def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RU
         image_cost = image_price["amount"] * plates
         total += image_cost
         components["imagesetter"] = image_cost
-        details["imagesetter"] = {"plates": plates, "price": str(image_price["amount"]), "cost": str(image_cost)}
+        details["imagesetter"] = {"plates": plates, "service_id": service.id if service else None,
+                                   "self": bool(image.self) if image else False,
+                                   "fix": bool(image.fix) if image else False,
+                                   "price": str(image_price["amount"]), "cost": str(image_cost)}
         if not image_price["found"]:
             missing.append("imagesetter")
     blank.cost = total
+    details["components"] = {key: str(value) for key, value in components.items()}
     db.commit()
     return {"result": total, **components, "status": "missing_prices" if missing else "calculated", "missing": sorted(set(missing)), "details": details}
 
@@ -700,6 +737,7 @@ def calculate_compilation(db: Session, order: Order, currency: str = "RUB") -> d
                 if not material_price["found"]:
                     missing.append(f"material:{material.material_id}")
                 entry = stage_detail["materials"].setdefault(material.material_id, {
+                    "id": material.material_id, "measure": material.material.measure.short if material.material and material.material.measure else "",
                     "title": material.material.title if material.material else "",
                     "quantity": Decimal("0"), "price": str(unit_price), "cost": Decimal("0"),
                 })
@@ -797,6 +835,7 @@ def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
     printing = max(int(order.printing or 1), 1)
     pending = []
     result = {
+        "snapshot_version": VERSION,
         "result": str(total_total),
         "base": str(total_base),
         "item": str(total_total / printing),
@@ -814,8 +853,13 @@ def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
     # Preserve the legacy top-level detail keys consumed by report templates.
     db.flush()
     persisted_details = {
+        "_snapshot_version": VERSION,
+        "_snapshot_schema": SCHEMA,
         "_input_hash": calculation_input_hash(db, order),
         "printing": order.printing,
+        "production_printing": compilation["printing"],
+        "components": result["components"],
+        **{key: result[key] for key in ('result', 'base', 'item', 'manager_markup', 'stored_total', 'status', 'missing', 'pending_components')},
         "design": work_details["design"], "redaction": work_details["redaction"],
         "compile": {row["id"]: row for row in work_details["compile"]},
         "other_works": work_details["other_works"],
