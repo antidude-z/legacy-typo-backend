@@ -92,6 +92,56 @@ class ReportTests(unittest.TestCase):
         self.assertIn('Паспорт заказа', text)
         self.assertIn('Обложка', text)
 
+    def test_passport_pdf_contains_production_instructions_material_units_and_comments(self):
+        self.seed()
+        blank = Blank(id=1, order_id=1, title='Finishing blank', comments='Blank operator note', colors_front=4, colors_back=0)
+        self.db.add(blank)
+        order = self.db.get(Order, 1)
+        order.comment = 'Order-wide production note'
+        order.calc_details = dumps({
+            'blanks': {'1': {'cost': 12, 'details': {
+                'title': 'Finishing blank',
+                'print_iterations': [{'index': 0, 'pl_start': 10, 'pl_count': 12,
+                    'cost': '20', 'details': {'title': 'Press A', 'stages': []}}],
+                'afterprint': [{'id': 7, 'steps': [{'details': {
+                    'title': 'Lamination', 'pl_start': 12, 'pl_count': 13,
+                    'count_on_pl': '2', 'payment_count': '24',
+                    'stages': [{'title': 'Setup', 'fitting': True, 'payment_count': 1, 'waste': 1, 'cost': '3'},
+                               {'title': 'Lamination run', 'fitting': False, 'payment_count': 24, 'waste': 0, 'cost': '8',
+                                'materials': [{'title': 'Film', 'measure': 'm2', 'quantity': '4'}]}]}}]}],
+                'paper': {'print_list_count': 3},
+            }}},
+            'compile': {2: {'title': 'Binding', 'quantity': '1', 'printing': 10, 'fitting': 2,
+                            'cost': '9', 'stages': {3: {'title': 'Sewing', 'quantity': '1',
+                                'payment_count': 10, 'waste': 0, 'materials': {8: {'title': 'Thread', 'measure': 'шт', 'quantity': '10'}}}}}},
+            'other_works': [{'title': 'Packing', 'quantity': '2', 'cost': '4'}],
+        })
+        self.db.commit()
+        response = self.client.get('/reports/order_passport/item/1')
+        self.assertEqual(response.status_code, 200, response.text)
+        text = '\n'.join(page.extract_text() for page in PdfReader(__import__('io').BytesIO(response.content)).pages)
+        for expected in ('Печать', 'Постпечать', 'Lamination', '24', 'Film', 'm2',
+                         'Сборка', 'Binding', 'Sewing', 'Thread', 'шт', 'Packing',
+                         'Blank operator note', 'Order-wide production note'):
+            self.assertIn(expected, text)
+
+    def test_passport_paginates_long_production_instructions(self):
+        self.seed()
+        self.db.add(Blank(id=1, order_id=1, title='Long blank', comments='Long blank note'))
+        stages = [{'title': f'Operation {index}', 'fitting': False, 'payment_count': index,
+                   'waste': 0, 'cost': '1', 'materials': []} for index in range(80)]
+        self.db.get(Order, 1).comment = 'Long order note'
+        self.db.get(Order, 1).calc_details = dumps({'blanks': {'1': {'details': {
+            'afterprint': [{'steps': [{'details': {'title': 'Long finish', 'stages': stages}}]}]}}}})
+        self.db.commit()
+        response = self.client.get('/reports/order_passport/item/1')
+        self.assertEqual(response.status_code, 200, response.text)
+        document = PdfReader(__import__('io').BytesIO(response.content))
+        self.assertGreater(len(document.pages), 1)
+        text = '\n'.join(page.extract_text() for page in document.pages)
+        self.assertIn('Operation 79', text)
+        self.assertIn('Long order note', text)
+
     def test_economy_workbook_contains_sections_and_totals(self):
         self.seed()
         self.db.get(Order, 1).calc_details = dumps({

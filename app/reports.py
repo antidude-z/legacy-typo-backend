@@ -22,6 +22,7 @@ from .db import get_db
 from .models import Bill, Blank, Order, OrderMarkup, OrderStatus, Report, ReportParam
 from .php_serialization import loads
 from .calculation_snapshot import normalize_snapshot, production_materials
+from .payroll_costs import records
 from .economy import economy_rows, LABELS
 from .resource_reads import readable_resource, require_resource_read
 
@@ -63,6 +64,63 @@ def _date(value):
 
 def _safe_pdf_value(value):
     return "" if value is None else str(value)
+
+
+def _snapshot_blanks(snapshot):
+    return snapshot.get("blanks", {}) if isinstance(snapshot, dict) and isinstance(snapshot.get("blanks", {}), dict) else {}
+
+
+def _snapshot_blank(snapshot, blank_id):
+    blanks = _snapshot_blanks(snapshot)
+    return blanks.get(str(blank_id), blanks.get(blank_id, {}))
+
+
+def _passport_instruction_rows(snapshot, blanks):
+    """Flatten normalized operations into print-ready production instructions."""
+    finishing, printing, compilation, other = [], [], [], []
+    for blank in blanks:
+        detail = _snapshot_blank(snapshot, blank.id)
+        nested = detail.get("details", {}) if isinstance(detail, dict) else {}
+        if not isinstance(nested, dict):
+            continue
+        title = nested.get("title", blank.title)
+        for iteration in records(nested.get("print_iterations")):
+            if not isinstance(iteration, dict):
+                continue
+            info = iteration.get("details", {}) if isinstance(iteration.get("details", {}), dict) else {}
+            printing.append([title, iteration.get("index", ""),
+                             f"{iteration.get('pl_start', '')} → {iteration.get('pl_count', '')}",
+                             iteration.get("cost", ""), info.get("title", "")])
+        for work in records(nested.get("afterprint")):
+            if not isinstance(work, dict):
+                continue
+            work_title = work.get("title", work.get("id", ""))
+            for step in records(work.get("steps")):
+                if not isinstance(step, dict):
+                    continue
+                info = step.get("details", step) if isinstance(step.get("details", step), dict) else {}
+                finishing.append([title, work_title, info.get("count_on_pl", ""),
+                                  info.get("payment_count", info.get("non_fitting_payment_count", "")),
+                                  f"{info.get('pl_start', '')} → {info.get('pl_count', '')}"])
+                for stage in records(info.get("stages")):
+                    if isinstance(stage, dict):
+                        finishing.append(["  › " + str(stage.get("title", "")),
+                                          "приладка" if stage.get("fitting") else "операция",
+                                          stage.get("payment_count", ""), stage.get("waste", ""),
+                                          stage.get("cost", "")])
+    for row in records(snapshot.get("compile")) if isinstance(snapshot, dict) else ():
+        if not isinstance(row, dict):
+            continue
+        compilation.append([row.get("title", ""), row.get("quantity", ""),
+                            row.get("printing", ""), row.get("fitting", ""), row.get("cost", "")])
+        for stage in records(row.get("stages")):
+            if isinstance(stage, dict):
+                compilation.append(["  › " + str(stage.get("title", "")), stage.get("quantity", ""),
+                                    stage.get("payment_count", ""), stage.get("waste", ""), ""])
+    for row in records(snapshot.get("other_works")) if isinstance(snapshot, dict) else ():
+        if isinstance(row, dict):
+            other.append([row.get("title", ""), row.get("quantity", ""), row.get("cost", "")])
+    return printing, finishing, compilation, other
 
 
 def _number(value):
@@ -355,6 +413,7 @@ def build_passport_pdf(order, report, blanks, calc_details):
     story.extend([meta_table, Spacer(1, 4*mm), Paragraph("Бумага и печать", styles["Heading"])])
     rows = [["Заготовка", "Бумага", "Формат бумаги", "Плотность", "Машина", "Цветность", "Кол-во ПЛ", "Стоимость"]]
     details_blanks = calc_details.get("blanks", {}) if isinstance(calc_details, dict) else {}
+    print_rows, finish_rows, compile_rows, other_rows = _passport_instruction_rows(calc_details, blanks)
     for blank in blanks:
         paper = blank.paper
         paper_title = paper.title if paper else ""
@@ -384,6 +443,30 @@ def build_passport_pdf(order, report, blanks, calc_details):
     material_table = Table(cells(material_rows), colWidths=widths([75,35,35,70]), repeatRows=1)
     material_table.setStyle(TableStyle([("GRID", (0,0), (-1,-1), .4, colors.black), ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#dddddd")), ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 7)]))
     story.append(material_table)
+    def instruction_section(title, headers, rows):
+        if not rows:
+            return
+        story.extend([Spacer(1, 4*mm), Paragraph(title, styles["Heading"])])
+        table_rows = [headers] + [[_safe_pdf_value(value) for value in row] for row in rows]
+        table = Table(cells(table_rows), colWidths=widths([35] * len(headers)), repeatRows=1)
+        table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), .4, colors.black),
+                                   ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#dddddd")),
+                                   ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                                   ("FONTSIZE", (0, 0), (-1, -1), 7),
+                                   ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        story.append(table)
+    instruction_section("Печать — производственные проходы",
+                         ["Заготовка", "Проход", "Листы", "Стоимость", "Машина/процесс"], print_rows)
+    instruction_section("Постпечать — операции и параметры",
+                         ["Заготовка/операция", "Операция", "Кол-во на ПЛ", "Кол-во на тираж", "Листы"], finish_rows)
+    instruction_section("Сборка — операции и этапы",
+                         ["Операция/этап", "Кол-во", "Платежей", "Приладка/отход", "Стоимость"], compile_rows)
+    instruction_section("Прочие работы", ["Операция", "Количество", "Стоимость"], other_rows)
+    comments = [[blank.title, _safe_pdf_value(blank.comments)] for blank in blanks if blank.comments]
+    if order.comment:
+        comments.append(["Всё изделие", _safe_pdf_value(order.comment)])
+    if comments:
+        instruction_section("Примечания", ["К чему относится", "Примечание"], comments)
     if order.order_type == "wide" or report.id == "order_passport_wide":
         story.extend([Spacer(1, 4*mm), Paragraph("Широкоформатное производство", styles["Heading"])])
         wide_rows = [["Заготовка", "Материал", "Ширина", "Высота", "Расход", "Проходы", "Машина"]]

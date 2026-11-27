@@ -79,7 +79,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F10 | fixed | Local-only snapshot deduction adapter, contractor-inclusive commission shared by refresh/percent edits, once-per-order compilation materials and paid snapshot preservation; expected-value API/XLS/browser regressions recorded below. |
 | F11 | fixed | Versioned additive calculation snapshot DTO, complete print iteration preservation, production identifiers/dimensions/units, normalized legacy/current read adapters, calculation UI and passport material consumers; SQLite, InnoDB/MyISAM, browser and PDF regressions recorded below. |
 | F12 | fixed | Economy XLS now emits independently marked paper, imagesetter, print, afterprint, design, redaction, compile and other-work rows; legacy inactive-markup coefficients are explicit, material breakdown and wide rows are informational, and aggregate-only snapshots are diagnosed. Focused workbook/API and full-suite evidence recorded below. |
-| F13 | unstarted | Passport production instructions/materials. |
+| F13 | fixed | Passport PDF now consumes the normalized F11 snapshot for print passes, finishing parameters/quantities, compilation stages/materials, other works, material units and blank/order comments; wide-format output remains separate and long instructions paginate. Focused PDF and full-suite evidence recorded below. |
 | F14 | unstarted | Payment legal/bank fields. |
 | F15 | unstarted | Spreadsheet print settings. |
 | F16 | unstarted | Blank mutation errors and lifecycle UI. |
@@ -175,6 +175,40 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
   spreadsheet print metadata. Root evidence: `f12-backend.err` and focused test
   output. The existing F09–F11 disposable database and browser evidence remains
   unchanged.
+
+## F13 passport production instructions/materials — 2026-11-28 (local only)
+
+- Reproduced the cited passport loss against the legacy template: the migrated
+  PDF had only a blank summary and a material table, while the legacy passport
+  separately rendered print passes, afterprint quantities/parameters and waste,
+  compilation operations/stages, other works, and blank/order notes. The previous
+  material walker also depended on one direct `stages` shape.
+- Passport generation now uses the read-only F11 snapshot adapter and a dedicated
+  instruction-row normalizer. It traverses canonical print iterations, legacy
+  keyed/current afterprint steps, order-level compilation stages/materials, and
+  other works. It emits production sections for print passes, finishing
+  parameters/counts/sheet ranges, compilation stages and payment counts, and
+  other-work quantities. Material rows retain names, quantities and units.
+- Blank comments and order-wide comments are rendered in an escaped, line-break
+  preserving notes section. Wide passport retains a separate wide-format section
+  with material, dimensions, consumption, pass count and printer. No live catalog
+  lookup, snapshot rewrite, price recalculation or unsupported production value is
+  introduced. Missing historical data remains blank/diagnosable rather than being
+  fabricated.
+- ReportLab tables use repeat headers and flowable pagination. A long-instruction
+  fixture with 80 finishing stages produces multiple PDF pages and retains the
+  final operation and order note. Existing single-page passport and wide-passport
+  behavior remains covered.
+- Focused report/snapshot/economy acceptance: **32/32 passed** with extracted PDF
+  assertions for distinctive finishing/material names, quantities, units,
+  compilation stages, comments and pagination. Frontend tests **30/30 passed** and
+  production build passed. Full backend discovery: **1117 tests in 456.409s, OK,
+  313 opt-in skips**, warnings treated as errors. Python compilation and diff
+  checks passed.
+- Local only: no deployment, remote push, working-database access, historical
+  snapshot rewrite or human print approval. F14 legal/payment fields and F15
+  spreadsheet print metadata remain separate blockers. Root evidence:
+  `f13-backend.err` and focused test output.
 
 - Inspected the review, legacy payroll refresh/create/update formulas, legacy
   BlankAfterprint/Order calculation structures, current calculators/storage,
