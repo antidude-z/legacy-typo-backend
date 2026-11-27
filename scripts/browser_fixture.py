@@ -56,6 +56,13 @@ def main():
             db.add(Prepress(title='Browser prepress'))
         if not args.mysql_clone:
             from datetime import date
+            from app.models import Paper, Price
+            for identity, title, amount in ((89001, 'F04 paper seven', 7), (89002, 'F04 paper nine', 9),
+                                             (89003, 'F04 missing price', None), (89004, 'F04 free paper', 0)):
+                db.add(Paper(id=identity, title=title, weight=identity))
+                if amount is not None:
+                    db.add(Price(priceable_type='App\\Paper', priceable_id=identity, amount=amount,
+                                 currency='RUB', actual_since=date(2020, 1, 1), actual_from=0))
             db.add(Bill(id=88001, number='Orphan browser', bill_date=date(2024, 1, 1),
                         amount=10, currency='RUB', payer_id=88002, user_id=88003))
             db.add(Customer(id=88001, title='Orphan browser', customer_group_id=88002))

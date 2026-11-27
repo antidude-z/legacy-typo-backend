@@ -70,7 +70,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F01 | verified | Specific bodyless order recalculation route is registered before the generic `{operation}` route; exact browser-shaped POST and generic-operation payload regression pass. Complete Phase 1 backend/frontend/build validation passed; deployment and Phase 2 scenario evidence are recorded separately below. |
 | F02 | fixed | Backend and both order forms now preserve negotiated sale total, book volume, and wide width/height with derived format/area. Localized decimal input is parsed server-side and recalculation continues to preserve sale total. Focused backend and frontend contract regressions pass; end-to-end browser acceptance and deployment remain pending. |
 | F03 | fixed | Backend blank-production validation/plate derivation and frontend production controls are implemented. Focused blank/order tests and frontend build pass; browser acceptance and deployment remain pending. |
-| F04 | unstarted | Blank unit-price snapshots. |
+| F04 | fixed | Local-only: server-side paper/material unit-price snapshots, explicit override, reference validation and missing-price errors. API and disposable browser regressions pass; not deployed or pushed. |
 | F05 | unstarted | Afterprint parameter round trips. |
 | F06 | unstarted | Save/recalculate ordering and dirty state. |
 | F07 | unstarted | Component activation after adding work. |
@@ -88,6 +88,34 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
+
+## F04 blank unit-price snapshots — 2026-11-27 (local only)
+
+- New paper/material selections snapshot the current effective catalog price at
+  quantity tier 0, converted to RUB using the existing price resolver. Future and
+  deleted prices are excluded. No schema migration is needed.
+- Changing a reference refreshes its snapshot unless `paper_price` is explicitly
+  supplied. Unchanged selections preserve the stored historical price, including
+  overrides and unavailable historical references. Recalculation does not refresh it.
+- The editor displays the stored price and offers an explicit manual-price checkbox;
+  ordinary saves omit `paper_price`. Changing a selector clears the override.
+  Manual prices accept localized decimals, must be finite/nonnegative and fit
+  Numeric(10,2). A real catalog zero is valid; absent catalog prices return
+  `missing_blank_price` (422) before mutation unless an explicit override is given.
+- New/changed references must exist and be active. Paper is disallowed for wide
+  blanks; materials must support the order production type. Simultaneous paper
+  and material selections are rejected. No-reference blanks retain existing
+  compatibility behavior (zero unit price).
+- Fixed title-only update failure caused by unconditional imagesetter `plates`
+  access. Non-wide material calculation now reports the material title correctly.
+- Regression coverage includes catalog price 7 and paper cost 700 for 100 sheets,
+  overrides through unrelated/full-form saves, reference replacement, zero/missing
+  prices, invalid prices/references, wide materials, currency/effective dates and
+  unchanged historical deleted references. Local F04 and F03 browser workflows
+  use the disposable fixture only. Backend focused run: 65 passed in 43.311s
+  (includes inherited authorization cases); browser run: 3 passed in 5.8s.
+  Frontend tests: 24 passed; production build and both Git diff checks passed.
+- Per request, no deployment, server changes, commit or remote push was performed.
 
 ## F02 order fields — 2026-11-27
 

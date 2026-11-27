@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from math import ceil
 import json
 import re
@@ -278,7 +278,60 @@ def serialize_blank(item: Blank, db: Session | None = None) -> dict:
         rows = db.scalars(select(BlankAfterprint).where(BlankAfterprint.blank_id == item.id, BlankAfterprint.deleted_at.is_(None))).all()
         afterprints = [{"id": row.afterprint_id, "title": row.afterprint.title if row.afterprint else "", "active": row.active, "parameters": row.parameters or ""} for row in rows]
     image = db.scalar(select(BlankImagesetter).where(BlankImagesetter.blank_id == item.id)) if db is not None else None
-    return {"id": item.id, "title": item.title, "printer": item.printer.title if item.printer else "Без печати", "paper": item.paper.title if item.paper else (item.material.title if item.material else ""), "printer_id": item.printer_id, "printer_process_id": item.printer_process_id, "paper_id": item.paper_id, "material_id": item.material_id, "colors_front": item.colors_front, "colors_back": item.colors_back, "cutting": item.cutting, "width": str(item.width or 0), "height": str(item.height or 0), "details_per_sheet": item.details_per_sheet, "pages_per_sheet": item.pages_per_sheet, "details_per_blank": item.details_per_blank, "different_details": item.different_details, "comments": item.comments or "", "plates": image.plates if image else 0, "self_print": bool(getattr(image, "self", False)) if image else False, "fix_plates": bool(image.fix) if image else False, "afterprints": afterprints, "cost": str(item.cost or 0), "deleted": item.deleted_at is not None}
+    return {"id": item.id, "title": item.title, "printer": item.printer.title if item.printer else "Без печати", "paper": item.paper.title if item.paper else (item.material.title if item.material else ""), "printer_id": item.printer_id, "printer_process_id": item.printer_process_id, "paper_id": item.paper_id, "material_id": item.material_id, "paper_price": str(item.paper_price) if item.paper_price is not None else None, "colors_front": item.colors_front, "colors_back": item.colors_back, "cutting": item.cutting, "width": str(item.width or 0), "height": str(item.height or 0), "details_per_sheet": item.details_per_sheet, "pages_per_sheet": item.pages_per_sheet, "details_per_blank": item.details_per_blank, "different_details": item.different_details, "comments": item.comments or "", "plates": image.plates if image else 0, "self_print": bool(getattr(image, "self", False)) if image else False, "fix_plates": bool(image.fix) if image else False, "afterprints": afterprints, "cost": str(item.cost or 0), "deleted": item.deleted_at is not None}
+
+
+def normalize_blank_price(db: Session, payload: dict, order_type: str, existing: Blank | None = None) -> dict:
+    """Snapshot current RUB price only for a new selection; preserve historical prices."""
+    values = dict(payload)
+    selection = {}
+    for field in ('paper_id', 'material_id'):
+        raw = values.get(field, getattr(existing, field, None))
+        try:
+            identity = int(str(raw)) if raw not in (None, '', 0, '0') else None
+        except (ValueError, TypeError):
+            raise ValueError('invalid_blank_reference') from None
+        if identity is not None and identity <= 0:
+            raise ValueError('invalid_blank_reference')
+        selection[field] = identity
+    changed = existing is None or any(selection[f] != getattr(existing, f) for f in selection)
+    if changed:
+        if all(selection.values()):
+            raise ValueError('ambiguous_blank_reference')
+        for field, model in (('paper_id', Paper), ('material_id', Material)):
+            identity = selection[field]
+            if identity is None:
+                continue
+            reference = db.get(model, identity)
+            if reference is None or reference.deleted_at is not None:
+                raise ValueError('invalid_blank_reference')
+            if (field == 'paper_id' and order_type == 'wide') or (
+                field == 'material_id' and not getattr(reference, f'production_{order_type}', False)
+            ):
+                raise ValueError('incompatible_blank_reference')
+    values.update(selection)
+    if 'paper_price' in payload:
+        raw = payload['paper_price']
+        if isinstance(raw, bool) or raw is None or str(raw).strip() == '':
+            raise ValueError('invalid_blank_price')
+        try:
+            amount = Decimal(str(raw).replace(' ', '').replace('\u00a0', '').replace(',', '.'))
+            if not amount.is_finite() or amount < 0 or amount > Decimal('99999999.99'):
+                raise ValueError('invalid_blank_price')
+            values['paper_price'] = amount.quantize(Decimal('0.01'))
+        except InvalidOperation:
+            raise ValueError('invalid_blank_price') from None
+    elif changed:
+        field = 'material_id' if selection['material_id'] else 'paper_id'
+        identity = selection[field]
+        if identity is None:
+            values['paper_price'] = Decimal('0')
+        else:
+            price = resolve_price(db, 'App\\Material' if field == 'material_id' else 'App\\Paper', identity)
+            if not price['found']:
+                raise ValueError('missing_blank_price')
+            values['paper_price'] = price['amount'].quantize(Decimal('0.01'))
+    return values
 
 
 def currency_rate(db: Session, source: str, target: str, on_date: date | None = None) -> Decimal:
@@ -490,9 +543,9 @@ def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RU
         details["paper"] = {"title": blank.material.title if blank.material else "", "material_count": str(quantity), "price": str(price["amount"]), "cost": str(cost)}
     else:
         quantity = Decimal(ceil(final_sheets / cutting))
-        price = {"amount": Decimal(blank.paper_price or 0), "found": blank.paper is not None}
+        price = {"amount": Decimal(blank.paper_price or 0), "found": blank.paper is not None or blank.material is not None}
         cost = price["amount"] * quantity
-        details["paper"] = {"title": blank.paper.title if blank.paper else "", "paper_list_count": str(quantity), "price": str(price["amount"]), "cost": str(cost)}
+        details["paper"] = {"title": blank.paper.title if blank.paper else (blank.material.title if blank.material else ""), "paper_list_count": str(quantity), "price": str(price["amount"]), "cost": str(cost)}
     total += cost
     components["paper"] = cost
     details["paper"]["print_list_count"] = final_sheets
