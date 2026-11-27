@@ -28,7 +28,8 @@ def snapshot():
 def sheet_for(data, wide=False):
     order = SimpleNamespace(id=1, title='Order', bill=None, customer=None, printing=10,
                             total=999, volume='', format='', order_type='wide' if wide else 'poly')
-    report = SimpleNamespace(title='Economy', id='order_economy_wide' if wide else 'order_economy')
+    report = SimpleNamespace(title='Economy', id='order_economy_wide' if wide else 'order_economy',
+                             format='A4', orientation='P')
     return xlrd.open_workbook(file_contents=build_economy_xls(order, report, data)).sheet_by_index(0)
 
 

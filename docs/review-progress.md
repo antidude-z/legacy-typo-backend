@@ -81,7 +81,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F12 | fixed | Economy XLS now emits independently marked paper, imagesetter, print, afterprint, design, redaction, compile and other-work rows; legacy inactive-markup coefficients are explicit, material breakdown and wide rows are informational, and aggregate-only snapshots are diagnosed. Focused workbook/API and full-suite evidence recorded below. |
 | F13 | fixed | Passport PDF now consumes the normalized F11 snapshot for print passes, finishing parameters/quantities, compilation stages/materials, other works, material units and blank/order comments; wide-format output remains separate and long instructions paginate. Focused PDF and full-suite evidence recorded below. |
 | F14 | fixed | Local controlled recipient/payer requisites, settings UI and XLS content implemented; real-session/workbook and browser acceptance pass. Current banking data and accounting/print approval remain operator-owned rollout gates; see F14 evidence below. |
-| F15 | unstarted | Spreadsheet print settings. |
+| F15 | fixed | Shared BIFF8 print metadata for economy/wide/design/payment, saved A3/A4 and orientation, width-fit scaling, print areas and repeat rows; false XLSX capability removed. Serialized-metadata, focused and browser regressions pass; staff office-software/physical print approval remains pending. |
 | F16 | unstarted | Blank mutation errors and lifecycle UI. |
 | F17 | unstarted | Imposition/divisor validation. |
 | F18 | unstarted | Mutation validation and trash scope. |
@@ -1582,3 +1582,60 @@ No restore rehearsal. Publication and independent verification follow.
   in new files; those files were normalized to LF. Both staged diff checks pass.
   Browser servers cleaned up and no owned Docker QA container remains. No remote
   or working-database access was performed.
+
+## F15 spreadsheet report printing — 2026-11-28 (local only)
+
+- Traced the complete F15 review entry, legacy ReportController page setup,
+  report model/settings UI and API, all three report XLS builders, availability
+  aliases and existing workbook contracts. Legacy sets saved paper/orientation,
+  width-fit 1 / height-fit 0. Confirmed the old rework never applied saved settings
+  and accepted `xlsx` definitions while emitting XLS bytes.
+- Added a shared ReportWorkbook/apply_report_print boundary for economy (normal
+  and wide), design and payment reports. Saved A3/A4 maps to BIFF paper 8/9;
+  portrait/landscape, enabled fit-to-pages, width=1 and height=0 are explicit.
+  Applied legacy margins and page-number footer. Print areas include every used
+  A:H row through final notes/totals/signatures. Repeat rows use economy order
+  context, design title and payment's dynamically located table header; unrelated
+  later section headers are not misleadingly repeated over different columns.
+- xlwt lacks public defined-name support. Isolated the narrow Link Table
+  extension in app/spreadsheet_print.py rather than patching dependencies or
+  rewriting compound-file offsets. Built-in Print_Area/Print_Titles are scoped
+  to each sheet and evaluated by xlrd tests. Multiple sheets, apostrophes in sheet
+  names and repeated save are covered. Future xlwt upgrades must rerun these tests.
+- Catalog availability, bill-level order collection and direct GET/POST generation
+  now accept XLS only, matching report_contract.py. Historical unsupported XLSX
+  definitions return 501, not a mislabeled file; no catalog row is auto-rewritten.
+  Payroll is outside these catalog settings and unchanged. No schema migration,
+  snapshot write, recalculation or economic-value change.
+- F15 tests independently inspect serialized SETUP, WSBOOL and margins plus xlrd
+  evaluated print names for all A3/A4 x portrait/landscape combinations across
+  four variants, including 90 payment rows. API regression changes saved settings
+  then checks the next exported artifact; XLSX is unavailable and rejected.
+- Initial testing found xlwt header/footer setters require bytes (corrected), an
+  off-by-one expected payment-header row in the new test (corrected to the actual
+  column header), and five old F12 direct-builder mock reports without paper/
+  orientation (added the real model's A4/P defaults to the fixture). Production
+  settings remain validated, not silently defaulted around invalid data.
+- Final focused report/economy/golden/contract/real-session authorization suite:
+  **66/66 in 31.559s**, warnings as errors. Initial broad foreground command hit
+  the tool timeout; logged background reruns provide final evidence. Initial full
+  discovery was stopped after the mock-fixture defect was found and restarted;
+  that interrupted run is not counted as passing.
+- Complete local Chromium **38 passed, one opt-in skip in 1.2m**, frontend unit
+  **30/30**, production build passed. No frontend source changes were needed.
+  Office software was not available on PATH; staff preview/physical-print approval
+  remains a rollout gate. See docs/f15-spreadsheet-print.md for the exact contract
+  and staff checklist. Current payment bank data still needs F14 accounting approval.
+- No remote access, push, deployment, working-database access, Docker/database
+  engine change or Phase 2 scenario execution. Full backend final result follows.
+  Root evidence: f15-focused-final.err, f15-browser.txt, f15-browser.err,
+  f15-backend-final.err. New files normalized to LF after CRLF whitespace checks.
+
+### F15 final validation
+
+- Complete restarted backend discovery: **1125 tests in 466.364s, OK, 313 opt-in
+  skips**, warnings as errors, covering final implementation and corrected fixture.
+  Focused **66/66**, Chromium **38 passed / one opt-in skip**, frontend **30/30**
+  and production build passed. Python compilation and staged diff checks pass.
+  Final independent F15 metadata rerun **3/3 in 0.258s**. No QA servers or owned
+  Docker QA containers remain. F16 remains the next unresolved functional blocker.

@@ -26,6 +26,7 @@ from .payroll_costs import records
 from .economy import economy_rows, LABELS
 from .resource_reads import readable_resource, require_resource_read
 from .payment_requisites import PAYMENT_ALIASES, PAYMENT_FIELDS, payment_settings
+from .spreadsheet_print import ReportWorkbook, apply_report_print
 
 
 MODELS = {"orders": (Order, "App\\Order"), "bills": (Bill, "App\\Bill")}
@@ -133,7 +134,7 @@ def _number(value):
 
 def build_economy_xls(order, report, calc_details):
     """Build a legacy-compatible BIFF8 workbook from stored calculation details."""
-    workbook = xlwt.Workbook(encoding="utf-8")
+    workbook = ReportWorkbook(encoding="utf-8")
     sheet = workbook.add_sheet("Экономика")
     title = xlwt.easyxf("font: name Arial, height 280, bold on; align: horiz center")
     section_style = xlwt.easyxf("font: name Arial, height 220, bold on; pattern: pattern solid, fore_colour light_blue; borders: left thin, right thin, top thin, bottom thin")
@@ -198,12 +199,13 @@ def build_economy_xls(order, report, calc_details):
         row_number += 1
     sheet.write(row_number, 0, "ИТОГО рассчитанная стоимость", total_style); sheet.write(row_number, 7, grand_total, total_style); row_number += 1
     sheet.write(row_number, 0, "Стоимость за 1 шт.", total_style); sheet.write(row_number, 7, grand_total / max(int(order.printing or 1), 1), total_style)
+    apply_report_print(workbook, sheet, report, row_number, (0, 3))
     output = BytesIO(); workbook.save(output); return output.getvalue()
 
 
 def build_design_xls(order, report, blanks, calc_details, design_markup=None):
     """Build the legacy design work-order workbook from stored calculation data."""
-    workbook = xlwt.Workbook(encoding="utf-8")
+    workbook = ReportWorkbook(encoding="utf-8")
     sheet = workbook.add_sheet("Наряд-заказ")
     title = xlwt.easyxf("font: name Arial, height 280, bold on; align: horiz center")
     label = xlwt.easyxf("font: name Arial, height 200; borders: left thin, right thin, top thin, bottom thin")
@@ -266,12 +268,13 @@ def build_design_xls(order, report, blanks, calc_details, design_markup=None):
         for column in range(1, 8): sheet.write(row_number, column, "", label)
     row_number += 2
     sheet.write_merge(row_number, row_number, 0, 7, "Дополнительно", header)
+    apply_report_print(workbook, sheet, report, row_number, (0, 0))
     output = BytesIO(); workbook.save(output); return output.getvalue()
 
 
 def build_payment_xls(bill, report, orders, params, actor, variables=None):
     variables = variables or {}
-    workbook = xlwt.Workbook(encoding="utf-8")
+    workbook = ReportWorkbook(encoding="utf-8")
     sheet = workbook.add_sheet("Заявка на оплату")
     title = xlwt.easyxf("font: name Calibri, height 320, bold on; align: horiz center")
     body = xlwt.easyxf("font: name Calibri, height 220; borders: left thin, right thin, top thin, bottom thin; align: vert top, wrap on")
@@ -323,6 +326,7 @@ def build_payment_xls(bill, report, orders, params, actor, variables=None):
     sheet.write_merge(footer + 1, footer + 1, 0, 2, params.get("boss", {}).get("title", ""), body); sheet.write(footer + 1, 3, params.get("boss", {}).get("value", ""), body); sheet.write_merge(footer + 1, footer + 1, 4, 6, "Заказчик", body); sheet.write(footer + 1, 7, variables.get("customer", ""), body)
     sheet.write_merge(footer + 2, footer + 2, 0, 2, params.get("buh", {}).get("title", ""), body); sheet.write(footer + 2, 3, params.get("buh", {}).get("value", ""), body); sheet.write_merge(footer + 2, footer + 2, 4, 6, params.get("pfu", {}).get("title", ""), body); sheet.write(footer + 2, 7, params.get("pfu", {}).get("value", ""), body)
     sheet.write_merge(footer + 4, footer + 4, 1, 3, f"Исп.: {actor.surname or ''} {actor.name}".strip(), body); sheet.write_merge(footer + 5, footer + 5, 1, 3, f"Тел.: {actor.phone or ''}", body)
+    apply_report_print(workbook, sheet, report, footer + 5, (table_row, table_row))
     output = BytesIO(); workbook.save(output); return output.getvalue()
 
 
@@ -607,7 +611,7 @@ def register_report_routes(app, current_user):
         item = readable_resource(db,user,model,identity,active_only=True)
         rows = db.scalars(select(Report).where(Report.model == model_name,Report.deleted_at.is_(None)).order_by(Report.id)).all()
         return {"items":[serialize_report(row) | {
-            "available":((row.id in {"order_transcript"} and row.program == "ipc" and row.kind == "html") or (row.id in {"order_passport", "order_passport_wide"} and row.program == "ipc" and row.kind == "pdf") or (row.id in {"order_economy", "order_economy_wide", "order_design"} and row.program == "ipc" and row.kind in {"xls", "xlsx"}) or (row.id == "order_payment" and row.model == "App\\Bill" and row.program == "ipc" and row.kind in {"xls", "xlsx"}) or (row.id == "order_shipping" and row.model == "App\\Bill" and row.program == "ipc" and row.kind == "pdf")) and (row.id in {"order_payment", "order_shipping"} or not row.form),
+            "available":((row.id in {"order_transcript"} and row.program == "ipc" and row.kind == "html") or (row.id in {"order_passport", "order_passport_wide"} and row.program == "ipc" and row.kind == "pdf") or (row.id in {"order_economy", "order_economy_wide", "order_design"} and row.program == "ipc" and row.kind == "xls") or (row.id == "order_payment" and row.model == "App\\Bill" and row.program == "ipc" and row.kind == "xls") or (row.id == "order_shipping" and row.model == "App\\Bill" and row.program == "ipc" and row.kind == "pdf")) and (row.id in {"order_payment", "order_shipping"} or not row.form),
             "blocked":str(getattr(item,"status_id","")) in [value.strip() for value in row.prohibitions.split(",") if value.strip()],
             "url":f"/reports/{row.id}/item/{identity}",
         } for row in rows]}
@@ -628,7 +632,7 @@ def register_report_routes(app, current_user):
             "title": order.title,
             "reports": [serialize_report(report) | {
                 "available": ((report.id == "order_passport" and report.kind == "pdf") or
-                              (report.id in {"order_economy", "order_economy_wide"} and report.kind in {"xls", "xlsx"}) or
+                              (report.id in {"order_economy", "order_economy_wide"} and report.kind == "xls") or
                               (report.id == "order_shipping" and report.kind == "pdf")) and
                              report.program == "ipc" and not report.form,
                 "blocked": str(order.status_id) in report.prohibitions.split(","),
@@ -676,7 +680,7 @@ def register_report_routes(app, current_user):
             if report.download:
                 headers["Content-Disposition"] = f'attachment; filename="order-shipping-{identity}.pdf"'
             return Response(content, media_type="application/pdf", headers=headers)
-        if report.id == "order_payment" and report.model == "App\\Bill" and report.program == "ipc" and report.kind in {"xls", "xlsx"}:
+        if report.id == "order_payment" and report.model == "App\\Bill" and report.program == "ipc" and report.kind == "xls":
             bill = db.get(Bill, identity)
             if not bill or bill.deleted_at: raise HTTPException(404)
             if getattr(bill, "status_id", None) is not None and str(bill.status_id) in report.prohibitions.split(","): raise HTTPException(403, "Документ недоступен при текущем статусе.")
@@ -700,7 +704,7 @@ def register_report_routes(app, current_user):
         if calculation_freshness(db, item) == 'stale':
             raise HTTPException(409, 'Расчет устарел. Сохраните и пересчитайте заказ.')
         if str(item.status_id) in report.prohibitions.split(","): raise HTTPException(403,"Документ недоступен при текущем статусе.")
-        if report.id == "order_design" and report.program == "ipc" and report.kind in {"xls", "xlsx"}:
+        if report.id == "order_design" and report.program == "ipc" and report.kind == "xls":
             raw = item.calc_details or ""
             if not raw: raise HTTPException(422,"Сохранённый расчёт отсутствует или повреждён. Пересчитайте заказ.")
             try:
@@ -715,7 +719,7 @@ def register_report_routes(app, current_user):
             headers = {"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"}
             if report.download: headers["Content-Disposition"] = f'attachment; filename="order-design-{identity}.xls"'
             return Response(content, media_type="application/vnd.ms-excel", headers=headers)
-        if report.id in {"order_economy", "order_economy_wide"} and report.program == "ipc" and report.kind in {"xls", "xlsx"}:
+        if report.id in {"order_economy", "order_economy_wide"} and report.program == "ipc" and report.kind == "xls":
             raw = item.calc_details or ""
             if not raw:
                 raise HTTPException(422,"Сохранённый расчёт отсутствует или повреждён. Пересчитайте заказ.")
