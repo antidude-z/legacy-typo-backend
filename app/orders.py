@@ -222,6 +222,12 @@ def calculation_input_hash(db: Session, order: Order) -> str:
         state[model.__tablename__] = [inputs(r) for r in db.scalars(
             select(model).where(model.order_id == order.id).order_by(model.id)).all()]
     blank_ids = db.scalars(select(Blank.id).where(Blank.order_id == order.id)).all()
+    other_rows = db.scalars(select(OrderOtherWork).where(OrderOtherWork.order_id == order.id).order_by(OrderOtherWork.id)).all()
+    # Assigned bespoke prices are saved inputs, not independently changing catalog prices.
+    if other_rows:
+        state['assigned_other_titles'] = [row.other_work.title if row.other_work else None for row in other_rows]
+        state['assigned_other_prices'] = [inputs(price) if (price := db.get(Price, row.price_id)) else None
+                                          for row in other_rows if row.price_id is not None]
     for model in (BlankImagesetter, BlankAfterprint):
         state[model.__tablename__] = [inputs(r) for r in db.scalars(
             select(model).where(model.blank_id.in_(blank_ids)).order_by(model.id)).all()]

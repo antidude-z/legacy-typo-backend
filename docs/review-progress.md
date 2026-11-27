@@ -74,7 +74,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F05 | fixed | Local-only: object parameter contract, safe PHP/JSON storage boundary, explicit order, checkbox defaults, historical preservation and validation; API/browser regressions pass. |
 | F06 | fixed | Local-only: validated save-then-calculate sequence, separate save-only close, child-only refresh, dirty-state report gating and durable input freshness checks. Local API/browser regressions pass. |
 | F07 | fixed | Local-only: operation create/edit activates the corresponding markup, preserves percentages, upserts missing historical rows and merges activation into dirty parent state. API/browser regressions pass. |
-| F08 | unstarted | Other-work creation and assigned price. |
+| F08 | fixed | Local-only bespoke title/unit-price/currency/quantity workflow, assigned-price copying and shared-history isolation; SQLite, browser and disposable Docker MySQL validation recorded below. F21/MyISAM atomicity remains separate. |
 | F09 | unstarted | Duplicate payroll assignment and concurrency. |
 | F10 | unstarted | Payroll deductions. |
 | F11 | unstarted | Calculation snapshot completeness. |
@@ -88,6 +88,73 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
+
+## F08 bespoke other work and assigned prices — 2026-11-27 (local only)
+
+- Read the full root review and migration/status documentation, excluding
+  scenarios.md. Active repositories are `legacy-typo-backend` and
+  `legacy-typo-frontend`; this existing docs/review-progress.md remains the
+  authoritative progress log rather than the obsolete backend/review-progress.md path.
+- Traced legacy OtherWorkController/form, API/model, assigned-price calculation,
+  order copying, snapshot freshness, report consumption and real-session tests.
+  Other-work UI now accepts bespoke title, unit amount, RUB/USD/EUR and quantity,
+  without requiring a pre-existing catalog. Reads return editing fields and explicit
+  missing-work/price diagnostics. Failed saves retain inputs; busy forms are disabled.
+- Create/edit validates before writes: nonempty <=50-character title, finite
+  nonnegative Numeric(10,2) price (localized decimals; genuine zero allowed),
+  supported currency and integer quantity within signed storage range. Work, price,
+  assignment and F07 activation share the caller's commit. SQLite/InnoDB rollback
+  regression injects a failure after flush and asserts every table unchanged.
+- Existing reference/price-ID API callers remain supported only with a valid,
+  matching work/price pair on creation or reassignment. Unpriced new assignments,
+  ambiguous bespoke-plus-ID payloads and invalid references return 422. Quantity-only
+  historical edits do not silently repair unavailable references; explicit full form
+  values can repair orphaned work/price assignments.
+- Exclusive owned prices are edited in place. Shared historical work or price rows
+  (including assignments in trash), deleted definitions/prices and foreign-owned
+  prices use copy-on-write; other orders retain original values. Copy now clones
+  the actual assigned price, not the latest catalog price. Missing assigned prices
+  remain missing rather than dropping an otherwise valid copied work silently.
+- Freshness includes assigned other-work price/title inputs. Price-only edits stale
+  the snapshot and reports require recalculation. Existing hashed snapshots with
+  other-work rows require a one-time recalculation under the expanded hash; orders
+  without other-work rows retain the prior hash shape. No historical snapshot is
+  rewritten merely on read. Catalog price behavior for other components is unchanged.
+- API expected-value checks: 2 x RUB 12.50 gives base 25 / total 27.50 with 10%
+  markup; 3 x USD 2 at rate 100 gives base 600 / total 660. Economy XLS contains
+  the bespoke title and marked cost. Copy edits preserve source work/price and
+  calculated amounts. Invalid/denied/cross-parent calls preserve modeled tables.
+- Full backend discovery completed: 856 tests in 341.518s, OK, 247 opt-in skips.
+  This run preceded the last added zero-price/shared-trash assertions and optional
+  MySQL wrapper; final focused reruns cover those additions separately.
+- Frontend: 30 unit tests and production build passed. Eight F03–F08 disposable
+  local browser workflows passed in 15.3s after fixing a form initialization error;
+  F08 covers create/reopen, currency edit, independent copy, forced 422 preservation,
+  recalculation and transcript content. Final busy-fieldset rerun recorded below.
+- Disposable Docker MySQL acceptance uses the existing guarded owned-container
+  harness: `python -m scripts.s04_mysql_qa --finding F08`. Initial run: InnoDB
+  18/18 passed; MyISAM 17 passed, one rollback-only case skipped. Container removed.
+  Final rerun includes the added zero-price/freshness case; results appended below.
+- Limitations: MyISAM cannot roll back multi-table writes; cooperative concurrent
+  edits, crash recovery and whole-order persistence remain F21, not claimed fixed
+  by a single SQLAlchemy commit. F09+ findings and Phase 2 remain open. No remote
+  access, push, deployment, schema migration or working-database mutation performed.
+
+### F08 final validation evidence
+
+- Final Docker MySQL: InnoDB **19/19 passed in 36.267s**; MyISAM **18 passed,
+  one rollback-only skip in 29.045s**. Includes the new zero-price/price-only
+  freshness regression and inherited authorization checks. Owned tmpfs container
+  removed; no QA container remains.
+- Final browser run after disabling busy form fields: **8/8 passed in 15.9s**
+  across F03–F08. Frontend **30/30**, production build and Python compilation pass.
+- An intermediate focused command mistakenly named nonexistent `tests.test_orders`;
+  its 124 runnable tests passed but that command is not counted as a successful
+  suite. Corrected focused rerun: **124/124 passed in 77.007s**, warnings treated
+  as errors, covering F08/F07, calculation/freshness and report regressions.
+- Root local evidence: `f08-backend.err`, `f08-focused-final.err`,
+  `f08-mysql-final.err`, `f08-browser-accepted.txt` and corresponding error log.
+  Both repository diff checks pass. Phase 2/scenarios.md remains untouched.
 
 ## F07 operation component activation — 2026-11-27 (local only)
 

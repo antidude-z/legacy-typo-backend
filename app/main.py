@@ -35,6 +35,7 @@ from .order_authorization import order_capabilities
 from .admin_safety import security_writer
 from .blank_afterprints import normalize_afterprints
 from .orders import activate_operation_markup, MARKUP_TYPES
+from .other_work import save_other_work, serialize_other_work
 from .credentials import revoke_credentials
 from .auth_abuse import AuthBodyLimitMiddleware, guard as guard_auth_abuse
 
@@ -816,7 +817,7 @@ def order_copy(order_id: int, request: Request, payload: dict, db: Session = Dep
                     copied_work = OtherWork(title=source_work.title)
                     db.add(copied_work)
                     db.flush()
-                    current_price = db.scalar(select(Price).where(Price.priceable_id == source_work.id, Price.priceable_type.in_(("App\\OtherWork", "OtherWork")), Price.deleted_at.is_(None), Price.actual_since <= date.today(), Price.actual_from <= 0).order_by(Price.actual_from.desc(), Price.actual_since.desc()))
+                    current_price = db.get(Price, operation.price_id) if operation.price_id is not None else None
                     copied_price_id = None
                     if current_price is not None:
                         copied_price = Price(priceable_id=copied_work.id, priceable_type=current_price.priceable_type, amount=current_price.amount, currency=current_price.currency, actual_from=0, actual_since=date(1970, 1, 1))
@@ -824,8 +825,6 @@ def order_copy(order_id: int, request: Request, payload: dict, db: Session = Dep
                         db.flush()
                         copied_price_id = copied_price.id
                     operation_reference = copied_work.id
-                    if copied_price_id is None:
-                        continue
                     values = {"order_id": item.id, foreign_key: operation_reference, "quantity": operation.quantity, "price_id": copied_price_id}
                 else:
                     continue
@@ -943,7 +942,7 @@ def order_operations(order_id: int, request: Request, db: Session = Depends(get_
         "permissions": order_capabilities(user, order),
         "choices": {key: operation_reference_choices(key, order.order_type, db) for key in OPERATION_REFERENCES},
         "operations": {
-            key: [{"id": item.id, "reference_id": getattr(item, foreign_key), "quantity": str(item.quantity), "fitting": bool(getattr(item, "fitting", False)), "deleted": item.deleted_at is not None} for item in db.scalars((select(model).where(model.order_id == order_id).order_by(model.id) if user.has_permission("view_trashed") else select(model).where(model.order_id == order_id, model.deleted_at.is_(None)).order_by(model.id))).all()]
+            key: [{"id": item.id, "reference_id": getattr(item, foreign_key), "quantity": str(item.quantity), "fitting": bool(getattr(item, "fitting", False)), "deleted": item.deleted_at is not None, **(serialize_other_work(db, item) if key == 'others' else {})} for item in db.scalars((select(model).where(model.order_id == order_id).order_by(model.id) if user.has_permission("view_trashed") else select(model).where(model.order_id == order_id, model.deleted_at.is_(None)).order_by(model.id))).all()]
             for key, (model, foreign_key) in OPERATION_MODELS.items()
         },
     }
@@ -976,6 +975,8 @@ def operation_create(order_id: int, operation: str, request: Request, payload: d
     if model_info is None or order is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
     model, foreign_key = model_info
+    if operation == 'others':
+        return persist_other_work(db, order_id, payload)
     related_id = payload.get(foreign_key)
     if not related_id:
         return JSONResponse({"error": f"{foreign_key} is required"}, status_code=422)
@@ -1014,6 +1015,8 @@ def operation_update(order_id: int, operation: str, item_id: int, request: Reque
     item = db.get(model_info[0], item_id)
     if item is None or item.order_id != order_id:
         return JSONResponse({"error": "not_found"}, status_code=404)
+    if operation == 'others':
+        return persist_other_work(db, order_id, payload, item)
     if model_info[1] in payload:
         try:
             payload[model_info[1]] = int(payload[model_info[1]])
@@ -1038,6 +1041,17 @@ def operation_update(order_id: int, operation: str, item_id: int, request: Reque
     markup = activate_operation_markup(db, order_id, operation)
     db.commit()
     return {"id": item.id, "status": "ok", "markup": markup}
+
+
+def persist_other_work(db: Session, order_id: int, payload: dict, item=None):
+    try:
+        item = save_other_work(db, order_id, payload, item)
+        markup = activate_operation_markup(db, order_id, 'others')
+        db.commit()
+        return {'id': item.id, 'status': 'ok', 'markup': markup}
+    except (ValueError, InvalidOperation, TypeError) as error:
+        db.rollback()
+        return JSONResponse({'error': str(error) or 'invalid_other_work'}, status_code=422)
 
 
 @app.delete("/api/orders/{order_id}/{operation}/{item_id}", tags=["orders"])
