@@ -33,6 +33,7 @@ from .login_limits import reserve_attempt, clear_attempts
 from .config import PUBLIC_REGISTRATION_ENABLED
 from .order_authorization import order_capabilities
 from .admin_safety import security_writer
+from .blank_afterprints import normalize_afterprints
 from .credentials import revoke_credentials
 from .auth_abuse import AuthBodyLimitMiddleware, guard as guard_auth_abuse
 
@@ -1084,6 +1085,10 @@ def blank_create(order_id: int, request: Request, payload: dict, db: Session = D
     if order is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
     try:
+        payload['afterprints'] = normalize_afterprints(db, payload.get('afterprints', []), order.order_type or 'poly')
+    except ValueError as error:
+        return JSONResponse({'error': str(error), 'message': str(error)}, status_code=422)
+    try:
         payload = normalize_blank_price(db, payload, order.order_type or "poly")
         payload = normalize_blank_production(payload, order.order_type or "poly")
     except ValueError as error:
@@ -1112,12 +1117,18 @@ def blank_update(order_id: int, blank_id: int, request: Request, payload: dict, 
         return JSONResponse({"error": "not_found"}, status_code=404)
     order = db.get(Order, order_id)
     try:
+        if 'afterprints' in payload:
+            payload['afterprints'] = normalize_afterprints(db, payload['afterprints'], order.order_type if order else 'poly', item.id)
         payload = normalize_blank_price(db, payload, order.order_type if order else "poly", item)
     except ValueError as error:
         return JSONResponse({"error": str(error), "message": str(error)}, status_code=422)
     if any(field in payload for field in ("colors_front", "colors_back", "details_per_sheet", "pages_per_sheet", "details_per_blank", "different_details", "cutting", "width", "height", "plates", "self_print", "fix_plates")):
         try:
+            afterprints = payload.get('afterprints')
             payload = normalize_blank_production({**serialize_blank(item), **payload}, order.order_type if order else "poly")
+            payload.pop('afterprints', None)
+            if afterprints is not None:
+                payload['afterprints'] = afterprints
         except ValueError as error:
             return JSONResponse({"error": "invalid_blank_production", "message": str(error)}, status_code=422)
     fields = ("title", "printer_id", "printer_process_id", "paper_id", "material_id", "cutting", "width", "height", "colors_front", "colors_back", "details_per_sheet", "pages_per_sheet", "details_per_blank", "different_details", "comments", "paper_price", "cost")

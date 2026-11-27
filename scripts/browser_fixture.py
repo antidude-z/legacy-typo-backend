@@ -57,6 +57,14 @@ def main():
         if not args.mysql_clone:
             from datetime import date
             from app.models import Paper, Price
+            from app.models import Afterprint, AfterprintParameter, AfterprintParameterValue
+            db.add(Afterprint(id=89101, title='F05 finishing', production_poly=True))
+            db.add_all([
+                AfterprintParameter(id=89102, afterprint_id=89101, title='F05 count', value='2', parameter_type='text'),
+                AfterprintParameter(id=89103, afterprint_id=89101, title='F05 choice', value='89104', parameter_type='select'),
+                AfterprintParameterValue(id=89104, afterprint_parameter_id=89103, value='F05 default', weight=1),
+                AfterprintParameterValue(id=89105, afterprint_parameter_id=89103, value='F05 alternative', weight=2),
+            ])
             for identity, title, amount in ((89001, 'F04 paper seven', 7), (89002, 'F04 paper nine', 9),
                                              (89003, 'F04 missing price', None), (89004, 'F04 free paper', 0)):
                 db.add(Paper(id=identity, title=title, weight=identity))

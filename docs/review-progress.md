@@ -71,7 +71,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F02 | fixed | Backend and both order forms now preserve negotiated sale total, book volume, and wide width/height with derived format/area. Localized decimal input is parsed server-side and recalculation continues to preserve sale total. Focused backend and frontend contract regressions pass; end-to-end browser acceptance and deployment remain pending. |
 | F03 | fixed | Backend blank-production validation/plate derivation and frontend production controls are implemented. Focused blank/order tests and frontend build pass; browser acceptance and deployment remain pending. |
 | F04 | fixed | Local-only: server-side paper/material unit-price snapshots, explicit override, reference validation and missing-price errors. API and disposable browser regressions pass; not deployed or pushed. |
-| F05 | unstarted | Afterprint parameter round trips. |
+| F05 | fixed | Local-only: object parameter contract, safe PHP/JSON storage boundary, explicit order, checkbox defaults, historical preservation and validation; API/browser regressions pass. |
 | F06 | unstarted | Save/recalculate ordering and dirty state. |
 | F07 | unstarted | Component activation after adding work. |
 | F08 | unstarted | Other-work creation and assigned price. |
@@ -88,6 +88,33 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
+
+## F05 afterprint parameter round trips — 2026-11-27 (local only)
+
+- API parameters are scalar-value objects with string keys/values and an explicit
+  `parameter_order` array. New writes use safe scalar PHP-array serialization;
+  historical PHP arrays, JSON objects/arrays and numeric scalars remain readable.
+  The bounded decoder never instantiates objects or references.
+- Existing parameter order is retained because legacy calculation takes the first
+  scalar. Unchanged historical data retains its original stored bytes, including
+  unknown historical keys/retired select choices. New unknown IDs, invalid select
+  choices, nested values, duplicate afterprints and invalid ordering return 422
+  before writes. Omitted afterprints are not accidentally reserialized by a full
+  production update.
+- Undecodable records return `parameters: null` with a diagnostic; the editor
+  warns, disables parameter editing and omits parameters on save. Original data
+  remains intact. Explicit replacement is rejected pending operator repair.
+- Checkbox activation populates text/select defaults and explicit parameter order.
+  Select option types match the string API contract; text edits update on input.
+  Blank copy preserves parameter storage without reinterpretation.
+- Local browser run: four F03/F04/F05 workflows passed in 8.0s. F05 checks the
+  actual default payload, reopen/edit, unrelated save and copy. Frontend unit
+  tests: 25 passed; production build passed. All QA uses disposable local data.
+- Focused backend run: 95 tests passed in 67.591s (includes inherited real-session
+  authorization regressions), covering safe decoding, order-sensitive calculation,
+  malformed historical storage preservation and rejection before mutation.
+- F04 was committed locally as backend `9d28dc2` and frontend `d631dc6`.
+  No remote pushes, deployment, or server changes were performed.
 
 ## F04 blank unit-price snapshots — 2026-11-27 (local only)
 

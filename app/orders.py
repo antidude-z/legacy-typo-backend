@@ -7,6 +7,7 @@ import re
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from .php_serialization import dumps as php_dumps
+from .blank_afterprints import decode_parameters, serialize_afterprint
 
 from .models import (
     Action, Afterprint, AfterprintParameter, AfterprintParameterValue, AfterprintStage, AfterprintStageMaterial, Bill, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, CompileStageMaterial, Customer, Material, Order, OrderCompile, OrderMarkup, OrderOtherWork,
@@ -276,7 +277,7 @@ def serialize_blank(item: Blank, db: Session | None = None) -> dict:
     afterprints = []
     if db is not None:
         rows = db.scalars(select(BlankAfterprint).where(BlankAfterprint.blank_id == item.id, BlankAfterprint.deleted_at.is_(None))).all()
-        afterprints = [{"id": row.afterprint_id, "title": row.afterprint.title if row.afterprint else "", "active": row.active, "parameters": row.parameters or ""} for row in rows]
+        afterprints = [serialize_afterprint(row) for row in rows]
     image = db.scalar(select(BlankImagesetter).where(BlankImagesetter.blank_id == item.id)) if db is not None else None
     return {"id": item.id, "title": item.title, "printer": item.printer.title if item.printer else "Без печати", "paper": item.paper.title if item.paper else (item.material.title if item.material else ""), "printer_id": item.printer_id, "printer_process_id": item.printer_process_id, "paper_id": item.paper_id, "material_id": item.material_id, "paper_price": str(item.paper_price) if item.paper_price is not None else None, "colors_front": item.colors_front, "colors_back": item.colors_back, "cutting": item.cutting, "width": str(item.width or 0), "height": str(item.height or 0), "details_per_sheet": item.details_per_sheet, "pages_per_sheet": item.pages_per_sheet, "details_per_blank": item.details_per_blank, "different_details": item.different_details, "comments": item.comments or "", "plates": image.plates if image else 0, "self_print": bool(getattr(image, "self", False)) if image else False, "fix_plates": bool(image.fix) if image else False, "afterprints": afterprints, "cost": str(item.cost or 0), "deleted": item.deleted_at is not None}
 
@@ -432,16 +433,11 @@ def afterprint_count(parameters: str | None) -> Decimal:
     """
     if not parameters:
         return Decimal("0")
-    value = parameters.strip()
-    if value.startswith("a:"):
-        match = re.match(r'a:\d+:\{(?:i:-?\d+;|s:\d+:"[^"]*";)(?:s:\d+:"([^"]*)";|[id]:([^;]+);)', value)
-        if not match:
-            raise ValueError("Unsupported serialized afterprint parameter")
-        value = match.group(1) if match.group(1) is not None else match.group(2)
-    elif value.startswith(("{", "[")):
-        parsed = json.loads(value)
-        value = next(iter(parsed.values()), "") if isinstance(parsed, dict) else next(iter(parsed), "")
-    return Decimal(str(value or "0"))
+    values = decode_parameters(parameters)
+    result = Decimal(next(iter(values.values()), '0') or '0')
+    if not result.is_finite():
+        raise ValueError('invalid_afterprint_parameter_value')
+    return result
 
 
 def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date | None) -> dict:
