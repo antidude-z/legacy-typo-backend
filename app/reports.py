@@ -583,6 +583,9 @@ def register_report_routes(app, current_user):
             raise HTTPException(501,"Этот шаблон/формат ещё не перенесён.")
         item = db.get(Order,identity)
         if not item or item.deleted_at: raise HTTPException(404)
+        from .orders import calculation_freshness
+        if calculation_freshness(db, item) == 'stale':
+            raise HTTPException(409, 'Расчет устарел. Сохраните и пересчитайте заказ.')
         if str(item.status_id) in report.prohibitions.split(","): raise HTTPException(403,"Документ недоступен при текущем статусе.")
         if report.id == "order_design" and report.program == "ipc" and report.kind in {"xls", "xlsx"}:
             raw = item.calc_details or ""

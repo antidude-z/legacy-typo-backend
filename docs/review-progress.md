@@ -72,7 +72,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F03 | fixed | Backend blank-production validation/plate derivation and frontend production controls are implemented. Focused blank/order tests and frontend build pass; browser acceptance and deployment remain pending. |
 | F04 | fixed | Local-only: server-side paper/material unit-price snapshots, explicit override, reference validation and missing-price errors. API and disposable browser regressions pass; not deployed or pushed. |
 | F05 | fixed | Local-only: object parameter contract, safe PHP/JSON storage boundary, explicit order, checkbox defaults, historical preservation and validation; API/browser regressions pass. |
-| F06 | unstarted | Save/recalculate ordering and dirty state. |
+| F06 | fixed | Local-only: validated save-then-calculate sequence, separate save-only close, child-only refresh, dirty-state report gating and durable input freshness checks. Local API/browser regressions pass. |
 | F07 | unstarted | Component activation after adding work. |
 | F08 | unstarted | Other-work creation and assigned price. |
 | F09 | unstarted | Duplicate payroll assignment and concurrency. |
@@ -88,6 +88,35 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
+
+## F06 save/recalculate sequencing — 2026-11-27 (local only)
+
+- Recalculate saves the current validated parent form and markups before invoking
+  calculation, without navigation. Main Save uses the same sequence then closes;
+  a separate explicit button saves/closes without recalculation. Failed save skips
+  calculation; failed calculation keeps inputs visible and does not navigate.
+- Blank create/edit/copy/delete/restore now refresh only blank/history state.
+  Operation/blank changes invalidate the displayed result rather than silently
+  calculating old saved parent inputs. Unsaved quantity/title/comments/markups
+  survive child mutations. Duplicate parent saves are guarded and parent controls
+  are disabled while saving.
+- New calculation snapshots include a hash of saved order/markup/child inputs.
+  It excludes computed costs and current catalog prices. Reads detect known stale
+  snapshots without changing them; order report generation rejects known stale
+  snapshots with 409 until recalculation. The editor gates reports while dirty,
+  saving, uncalculated or known stale. Historical snapshots without a hash remain
+  available with an explicit unverified-freshness message, never auto-recalculated.
+- Added pre-mutation validation for quantity, dates, monetary values and markup
+  shape/finite values on parent update. No new routes or database migration.
+- Frontend unit tests: 28 passed; production build passed. Six F03–F06 disposable
+  browser workflows passed in 10.5s. They verify current quantity/markup totals,
+  child mutation without lost edits, saved report output and failed-calculation
+  input retention. Backend regressions cover freshness, stale-report denial,
+  historical read preservation, invalid forms and existing authorization checks.
+- Focused backend run: 80 passed in 53.946s (includes inherited regression cases).
+  Both repository diff checks passed.
+- This is an explicit two-request sequence, not an atomic transaction. The separate
+  F21 atomic persistence/concurrency blocker remains open. No deployment or push.
 
 ## F05 afterprint parameter round trips — 2026-11-27 (local only)
 

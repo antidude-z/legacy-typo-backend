@@ -736,16 +736,26 @@ def order_update(order_id: int, request: Request, payload: dict, db: Session = D
     values = payload.get("order", payload)
     try:
         parsed_amounts = {field: _decimal(values[field]) for field in ("width", "height", "total") if field in values}
-    except (ValueError, ArithmeticError):
+        parsed_dates = {field: datetime.strptime(values[field], '%Y-%m-%d').date() if values[field] else None
+                        for field in ('order_date', 'prod_date', 'deadline') if field in values}
+        if 'printing' in values and (isinstance(values['printing'], bool) or not str(values['printing']).isdigit() or int(values['printing']) <= 0):
+            raise ValueError('invalid_printing')
+        if any(not amount.is_finite() or amount < 0 for amount in parsed_amounts.values()):
+            raise ValueError('invalid_amount')
+        markups = values.get('markups', [])
+        if not isinstance(markups, list) or any(not isinstance(m, dict) or
+                ('value' in m and (not _decimal(m['value']).is_finite())) or
+                ('active' in m and not isinstance(m['active'], bool)) for m in markups):
+            raise ValueError('invalid_markups')
+    except (ValueError, ArithmeticError, TypeError):
         return JSONResponse({"error": "invalid_order_amount"}, status_code=422)
     for source, target in [("title", "title"), ("format", "format"), ("volume", "volume"), ("printing", "printing"), ("status_id", "status_id"), ("customer_id", "customer_id"), ("user_id", "user_id"), ("bill_id", "bill_id"), ("comment", "comment"), ("files", "files")]:
         if source in values:
             setattr(item, target, values[source])
     for field, amount in parsed_amounts.items():
         setattr(item, field, amount)
-    for date_field in ("order_date", "prod_date", "deadline"):
-        if date_field in values:
-            setattr(item, date_field, __import__("datetime").datetime.strptime(values[date_field], "%Y-%m-%d").date() if values[date_field] else None)
+    for date_field, parsed in parsed_dates.items():
+        setattr(item, date_field, parsed)
     for markup in values.get("markups", []):
         markup_item = db.scalar(select(OrderMarkup).where(OrderMarkup.order_id == order_id, OrderMarkup.markup_type == markup.get("type"), OrderMarkup.deleted_at.is_(None)))
         if markup_item:

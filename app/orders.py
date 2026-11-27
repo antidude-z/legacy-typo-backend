@@ -3,10 +3,11 @@ from decimal import Decimal, InvalidOperation
 from math import ceil
 import json
 import re
+import hashlib
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, joinedload
-from .php_serialization import dumps as php_dumps
+from .php_serialization import dumps as php_dumps, loads as php_loads
 from .blank_afterprints import decode_parameters, serialize_afterprint
 
 from .models import (
@@ -207,6 +208,39 @@ def serialize_operation(item, title_field: str, title: str) -> dict:
     return {"id": item.id, "title": getattr(related, "title", ""), "quantity": item.quantity, "section": title, "deleted": item.deleted_at is not None}
 
 
+def calculation_input_hash(db: Session, order: Order) -> str:
+    """Fingerprint saved order inputs, not computed costs or current catalog prices."""
+    def inputs(row):
+        def canonical(value):
+            if isinstance(value, (Decimal, int, bool)):
+                return str(Decimal(int(value) if isinstance(value, bool) else value).normalize())
+            return str(value)
+        return {c.name: canonical(getattr(row, c.key)) for c in row.__table__.columns
+                if c.name not in {'calc_details', 'cost', 'price', 'created_at', 'updated_at'}}
+    state = {'order': inputs(order)}
+    for model in (OrderMarkup, OrderPrepress, OrderRedaction, OrderCompile, OrderOtherWork, Blank):
+        state[model.__tablename__] = [inputs(r) for r in db.scalars(
+            select(model).where(model.order_id == order.id).order_by(model.id)).all()]
+    blank_ids = db.scalars(select(Blank.id).where(Blank.order_id == order.id)).all()
+    for model in (BlankImagesetter, BlankAfterprint):
+        state[model.__tablename__] = [inputs(r) for r in db.scalars(
+            select(model).where(model.blank_id.in_(blank_ids)).order_by(model.id)).all()]
+    return hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
+
+
+def calculation_freshness(db: Session, order: Order) -> str:
+    if not order.calc_details:
+        return 'not_calculated'
+    try:
+        snapshot = php_loads(order.calc_details)
+        fingerprint = snapshot.get('_input_hash') if isinstance(snapshot, dict) else None
+    except (ValueError, ArithmeticError, UnicodeError):
+        return 'historical_unknown'
+    if not fingerprint:
+        return 'historical_unknown'
+    return 'current' if fingerprint == calculation_input_hash(db, order) else 'stale'
+
+
 def serialize_order_detail(db: Session, order: Order, include_deleted: bool = False) -> dict:
     def active(model):
         query = select(model).where(model.order_id == order.id)
@@ -215,6 +249,7 @@ def serialize_order_detail(db: Session, order: Order, include_deleted: bool = Fa
         return db.scalars(query).all()
     markups = db.scalars(select(OrderMarkup).where(OrderMarkup.order_id == order.id, OrderMarkup.deleted_at.is_(None))).all()
     has_calculation = bool(order.calc_details)
+    freshness = calculation_freshness(db, order)
     return {
         "order": serialize_order(order),
         "metadata": list_metadata(db),
@@ -226,10 +261,11 @@ def serialize_order_detail(db: Session, order: Order, include_deleted: bool = Fa
             "redactions": [serialize_operation(item, "redaction", "redaction") for item in active(OrderRedaction)],
         },
         "calculation": {
+            "freshness": freshness,
             "total": str(order.total or 0),
             "sale_total": str(order.total or 0),
             "status": "calculated" if has_calculation else "not_calculated",
-            "message": "Расчет сохранен; стоимость изделия является управляемой стоимостью продажи." if has_calculation else "Расчет еще не выполнен.",
+            "message": "Расчет устарел. Требуется пересчет." if freshness == 'stale' else ("Исторический расчет: актуальность не подтверждена." if freshness == 'historical_unknown' else ("Расчет сохранен; стоимость изделия является управляемой стоимостью продажи." if has_calculation else "Расчет еще не выполнен.")),
             "details_available": has_calculation,
         },
     }
@@ -749,7 +785,9 @@ def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
         "work_details": work_details,
     }
     # Preserve the legacy top-level detail keys consumed by report templates.
+    db.flush()
     persisted_details = {
+        "_input_hash": calculation_input_hash(db, order),
         "printing": order.printing,
         "design": work_details["design"], "redaction": work_details["redaction"],
         "compile": {row["id"]: row for row in work_details["compile"]},
