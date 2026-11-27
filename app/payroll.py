@@ -13,6 +13,7 @@ from .db import get_db
 from .models import Bill, Order, Payroll, PayrollOrder, User
 from .php_serialization import loads
 from .payroll_safety import duplicate_claims, payroll_writer
+from .payroll_costs import commission, deduction_totals
 
 
 def _details(raw):
@@ -33,37 +34,7 @@ def _number(value):
 
 
 def _costs(order):
-    details = _details(order.calc_details)
-    materials = Decimal("0")
-    works = Decimal("0")
-    contractors = Decimal("0")
-    for key in ("design", "redaction"):
-        values = details.get(key, [])
-        if isinstance(values, dict): values = values.values()
-        if isinstance(values, (list, tuple)) or hasattr(values, "__iter__"):
-            for item in values:
-                if isinstance(item, dict): works += _number(item.get("cost"))
-    blanks = details.get("blanks", {})
-    if isinstance(blanks, dict):
-        for blank in blanks.values():
-            if not isinstance(blank, dict): continue
-            nested = blank.get("details", {}) if isinstance(blank.get("details"), dict) else {}
-            paper = nested.get("paper", {}) if isinstance(nested.get("paper"), dict) else {}
-            imagesetter = nested.get("imagesetter", {}) if isinstance(nested.get("imagesetter"), dict) else {}
-            materials += _number(paper.get("cost"))
-            contractors += _number(imagesetter.get("cost"))
-            for afterprint in nested.get("afterprint", []) if isinstance(nested.get("afterprint", []), (list, tuple)) else []:
-                blocks = afterprint.values() if isinstance(afterprint, dict) else [afterprint]
-                for block in blocks:
-                    if not isinstance(block, dict): continue
-                    for stage in block.get("stages", []) if isinstance(block.get("stages", []), (list, tuple)) else []:
-                        for material in stage.get("materials", {}).values() if isinstance(stage, dict) and isinstance(stage.get("materials"), dict) else []:
-                            if isinstance(material, dict): materials += _number(material.get("cost"))
-            for compile_row in nested.get("compile", []) if isinstance(nested.get("compile", []), (list, tuple)) else []:
-                for stage in compile_row.get("stages", []) if isinstance(compile_row, dict) and isinstance(compile_row.get("stages", []), (list, tuple)) else []:
-                    for material in stage.get("materials", {}).values() if isinstance(stage, dict) and isinstance(stage.get("materials"), dict) else []:
-                        if isinstance(material, dict): materials += _number(material.get("cost"))
-    return materials, works, contractors
+    return deduction_totals(_details(order.calc_details))
 
 
 def _serialize(row):
@@ -137,7 +108,7 @@ def register_payroll_routes(app, current_user):
             item.title = order.title; item.customer = order.customer.title if order.customer else ""; item.printing = order.printing
             item.bill_number = order.bill.number; item.bill_date = order.bill.bill_date; item.order_date = order.order_date
             item.materials = materials; item.works = works; item.contractors = contractors; item.total = order.total
-            item.salary = (Decimal(order.total or 0) - materials - works) * Decimal(item.percent or 0) / 100
+            item.salary = commission(order.total, materials, works, contractors, item.percent)
         for order_id, item in existing.items():
             if order_id not in eligible_ids: db.delete(item)
         db.flush()
@@ -212,7 +183,7 @@ def register_payroll_routes(app, current_user):
                 if item and item.payroll_id == row.id:
                     value = _number(percent)
                     if value < 0 or value > 15: raise HTTPException(422, "Процент должен быть от 0 до 15.")
-                    item.percent = value; item.salary = (_number(item.total) - _number(item.materials) - _number(item.works)) * value / 100
+                    item.percent = value; item.salary = commission(item.total, item.materials, item.works, item.contractors, value)
         status = payload.get("status", row.status)
         if status not in {"calc", "paid"}: raise HTTPException(422, "Некорректный статус ведомости.")
         row.status = status; db.commit(); return {"status": "ok"}

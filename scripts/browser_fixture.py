@@ -62,6 +62,18 @@ def main():
             db.add(Order(id=89301, title='F09 unpaid commission backlog', order_type='poly', status_id=1,
                          printing=10, total=100, user_id=manager.id, bill_id=89301,
                          order_date=date(2020, 1, 1)))
+            from app.php_serialization import dumps
+            deduction_manager = User(email='f10-manager@example.test', name='Deductions', surname='F10', password='unused')
+            db.add(deduction_manager)
+            db.flush()
+            db.add(Bill(id=89401, number='F10 deductions', amount=200, paid=True, closed=True, filed=True))
+            db.add(Order(id=89401, title='F10 commission cost fixture', order_type='poly', status_id=1,
+                printing=10, total=200, user_id=deduction_manager.id, bill_id=89401,
+                calc_details=dumps({'design': [{'cost': 5}],
+                    'compile': {1: {'stages': {1: {'materials': {1: {'cost': 5}}}}}},
+                    'blanks': {1: {'details': {'paper': {'cost': 10}, 'imagesetter': {'cost': 4},
+                        'afterprint': {1: {0: {'stages': {1: {'materials': {1: {'cost': 7}}}}}}}}},
+                               2: {'details': {'paper': {'cost': 20}, 'imagesetter': {'cost': 6}}}}})))
             from app.models import Paper, Price
             db.add(Prepress(id=89201, title='F07 priced prepress'))
             db.add(Price(priceable_type='App\\Prepress', priceable_id=89201, amount=4,

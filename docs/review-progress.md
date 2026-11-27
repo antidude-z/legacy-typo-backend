@@ -76,7 +76,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F07 | fixed | Local-only: operation create/edit activates the corresponding markup, preserves percentages, upserts missing historical rows and merges activation into dirty parent state. API/browser regressions pass. |
 | F08 | fixed | Local-only bespoke title/unit-price/currency/quantity workflow, assigned-price copying and shared-history isolation; SQLite, browser and disposable Docker MySQL validation recorded below. F21/MyISAM atomicity remains separate. |
 | F09 | fixed | Local-only global claim exclusion, serialized create/detail/export/update paths, read-only duplicate audit and fail-closed draft reconciliation; SQLite, InnoDB/MyISAM concurrency and browser acceptance passed. Historical reconciliation remains operator-owned. |
-| F10 | unstarted | Payroll deductions. |
+| F10 | fixed | Local-only snapshot deduction adapter, contractor-inclusive commission shared by refresh/percent edits, once-per-order compilation materials and paid snapshot preservation; expected-value API/XLS/browser regressions recorded below. |
 | F11 | unstarted | Calculation snapshot completeness. |
 | F12 | unstarted | Economy markup aggregation. |
 | F13 | unstarted | Passport production instructions/materials. |
@@ -88,6 +88,67 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
+
+## F10 payroll deductions — 2026-11-27 (local only)
+
+- Inspected the review, legacy payroll refresh/create/update formulas, legacy
+  BlankAfterprint/Order calculation structures, current calculators/storage,
+  payroll refresh/update/export and UI. Use the legacy refresh/create formula
+  consistently: `(sale total - materials - works - contractors) * percent / 100`.
+  This deliberately does not reproduce legacy percent-edit omission of contractors
+  or repeated compilation materials inside each blank loop.
+- New read-only `payroll_costs` adapter normalizes known historical keyed maps and
+  current lists/wrappers into material/work/contractor entries. It traverses legacy
+  assignment -> iteration -> stages and current steps -> details -> stages,
+  supporting keyed/list stages and materials. Summary, stage-work, blank aggregate
+  and markup costs are not summed as materials. Compilation is read once from
+  the order-level section, including orders without blanks. Reused material IDs
+  across different stages/iterations remain separate consumed costs.
+- Shared commission helper is used for draft refresh/creation and percent edits.
+  Draft export refreshes through the same path; XLS reads the stored row values.
+  Paid statements are neither recalculated nor silently repaired; tests preserve
+  even a deliberately old paid salary inconsistent with the corrected formula.
+  Snapshot bytes are not rewritten by the adapter. Production costing is unchanged;
+  no new other-work deduction, markup deduction, nonnegative clamp or economic rule
+  outside the F10 review was introduced. Existing payroll numeric storage rounding
+  is retained. Accounting approval and paid reconciliation remain rollout gates.
+- Deterministic PHP round-trip fixtures assert paper 10 + finishing material 7 +
+  compilation material 5 = materials 22. Two blanks give materials 42, works 5,
+  contractors 10: sale 200 yields salary 4.29 at 3%, 7.15 at 5%. API save/reopen and
+  XLS cells/totals retain those exact values. Paid read/export retain old values.
+- Additional actual calculate_order snapshot regression uses two blanks, finishing
+  glue and compilation glue: paper 20 + finishing 20 + compilation 20 = materials
+  60, not 80. Adapter tests cover multiple iterations, list/keyed stages/materials,
+  empty/malformed structures and no summary double counting.
+- Focused initial suite: 9/9 passed; actual-calculation test independently passed.
+  Final focused and full backend results are recorded below after completion.
+- Complete local Chromium suite: **36 passed, 1 opt-in skip in 1.2m**. F10 verifies
+  all deduction cells, percent change, reopen, XLS download and paid preservation.
+  Frontend unit tests **30/30 passed** and production build passed.
+- Docker acceptance uses owned tmpfs MySQL and guarded test-only credentials via
+  `python -m scripts.s04_mysql_qa --finding F10`. Initial run passed 17 InnoDB and
+  18 MyISAM cases; the extra actual-calculation test was added between engine
+  runs. Final rerun from unchanged files is recorded below for consistent counts.
+- Local only: no server access, remote push, deployment, schema migration, mass
+  recalculation or paid-data repair. F09 concurrency/authorization tests remain in
+  the acceptance suite. F11 snapshot completeness and F21 transactional/crash
+  recovery remain separate. Phase 2 is not started; scenarios.md was not read.
+
+### F10 final validation
+
+- Focused payroll/deduction/F09/S10 regression suite: **76/76 in 55.796s**, warnings
+  treated as errors. Final MySQL acceptance from identical files: **18/18 InnoDB in
+  30.037s**, **18/18 MyISAM in 25.402s**, no skips; owned container removed.
+- Full browser **36 passed, one opt-in skip**; frontend **30/30** and production
+  build passed. Python compilation and both repository diff checks pass.
+- Full backend run started before the additional real-calculation test was added;
+  that test is covered by final focused and both-engine MySQL runs. Full discovery
+  completed: **1026 tests in 429.077s, OK, 299 opt-in skips**, warnings treated as
+  errors. This count includes inherited regression classes and is not a claim of
+  1026 distinct business acceptance cases.
+- Root evidence: `f10-backend.err`, `f10-focused.err`, `f10-mysql-final.err`,
+  `f10-browser.txt` and companion error logs. No paid historical reconciliation or
+  accounting approval is claimed by automated validation.
 
 ## F09 payroll claim integrity — 2026-11-27 (local only)
 
