@@ -86,7 +86,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F17 | fixed | Positive imposition/processing divisors are enforced at reference and order boundaries; malformed historical factors return diagnostic 422 responses without writes, and calculator helpers no longer silently clamp zero afterprint/printer divisors. Focused validation passed locally; deployment and Phase 2 remain pending. |
 | F18 | fixed | Central order/blank value and reference validation, deleted-parent/read scope, historical-orphan preservation, and copy/alias coverage implemented. Focused real-session regressions pass locally; deployment and Phase 2 remain pending. |
 | F19 | fixed | Legacy order child bookmarks and hashes map to the current editor tabs with safe same-origin navigation; unsupported paths remain explicit placeholders. Frontend/browser validation passes locally; deployment and Phase 2 remain pending. |
-| F20 | unstarted | Wide-printer currency propagation. |
+| F20 | fixed | Local-only: wide-printer helper forwards target currency; persisted order/blank calculations explicitly reject non-RUB units before writes. Known-rate, snapshot-preservation and repeatability regressions pass; see appended evidence. |
 | F21 | unstarted | Atomic calculation persistence. |
 
 ## F10 payroll deductions — 2026-11-27 (local only)
@@ -1791,3 +1791,53 @@ No restore rehearsal. Publication and independent verification follow.
   deployment, push, schema migration, working-database access, or Phase 2
   scenario execution was performed. F20 remains the next unresolved functional
   blocker.
+
+## F20 calculation currency contract — 2026-11-28 (local only)
+
+- Read the full root review and migration/status documentation (excluding
+  scenarios.md); traced archived Blank/Printer/Price behavior, current helpers,
+  models, HTTP recalculation callers, price-snapshot normalization, report/payroll
+  consumers and existing deterministic/API tests. The active log remains this
+  file; rework/backend/review-progress.md is an obsolete layout reference.
+- Confirmed calculate_wide_printer dropped target currency at resolve_price.
+  Also confirmed that paper_price snapshots/manual overrides, negotiated totals,
+  blank.cost and order snapshots have no currency discriminator and are RUB.
+  Converting only wide printing would leave mixed units and non-RUB persisted
+  costs consumed as RUB. Selected the review's explicit RUB-only aggregate option.
+- calculate_order and calculate_blank now reject non-RUB targets with a stable
+  unsupported_calculation_currency ValueError before queries/calculation/writes,
+  including empty/work-only orders and every production type. Existing currency
+  parameters remain as guarded compatibility arguments. HTTP recalculation
+  already explicitly uses RUB; no route, authorization or schema change needed.
+- The read-only wide-printer helper now accepts and forwards currency just like
+  normal printing. Current-rate (not historical-rate) conversion remains the
+  established Price::inCurrency rule. Stored material prices are never refreshed
+  or converted on recalculation. README documents the persistence/helper boundary.
+- Added permanent in-memory SQLite regressions: known USD/RUB/EUR conversion,
+  all aggregate production types rejecting alternate/invalid targets without
+  changing blank cost, price override, order total or snapshot bytes, empty-order
+  rejection, RUB blank aggregation and repeated order snapshot calculation.
+  At USD=100 RUB and EUR=125 RUB, 9 payment units at USD 2 resolve to RUB 1800,
+  USD 18 or EUR 14.4 in the helper. Persisted RUB print 1800 + material 36 = 1836;
+  negotiated sale total 1000 and stored material unit price 4 remain unchanged.
+- Focused currency/blank/matrix/order suite: **34/34 passed in 1.625s** with
+  warnings as errors. Existing real-session blank-price and bodyless order
+  recalculation API checks: **2/2 passed in 1.168s**. Frontend **32/32 passed**;
+  production build passed (162 modules). Python compilation and diff checks pass.
+- Full backend discovery is running separately; final outcome appended below.
+  It started before the final repeated-order test was added; the focused run
+  above includes that test. No Docker/MySQL/browser acceptance or Phase 2 claim
+  is made for F20. No VM access, push, deployment, migration, working-database
+  access, historical rewrite or scenario execution occurred. F21 remains next.
+
+### F20 final validation
+
+- Full backend discovery: **1140 tests in 473.033s, OK, 313 opt-in skips**,
+  warnings treated as errors. This run started before the final repeated-order
+  regression; the final focused **34/34** run includes it. Discovery counts include
+  inherited test classes and are not counts of distinct business acceptance cases.
+- Complete blank-price/reference real-session API suite: **33/33 passed in
+  25.872s**. Snapshot/report golden-data checks: **7/7 passed in 0.348s**.
+- Evidence: workspace f20-backend.err / f20-backend.txt. No new browser or MySQL
+  run was required for this helper/storage-contract change; those environment
+  acceptance gates and Phase 2 remain pending. F21 is still unstarted.

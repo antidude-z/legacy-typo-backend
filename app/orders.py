@@ -624,7 +624,7 @@ def calculation_input_errors(db: Session, order: Order) -> list[str]:
     return errors
 
 
-def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date | None) -> dict:
+def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date | None, currency: str = "RUB") -> dict:
     process = db.scalar(select(PrinterProcess).where(
         PrinterProcess.id == blank.printer_process_id,
         PrinterProcess.printer_id == blank.printer_id,
@@ -641,7 +641,7 @@ def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date 
             raise ValueError(f"Wide printer stage {stage.id} has zero together factor")
         count += stage.waste
         payment_count = ceil(Decimal(count) * Decimal(blank.width or 0) * Decimal(blank.height or 0) / stage.together)
-        price = resolve_price(db, "App\\PrinterProcessStage", stage.id, payment_count, on_date)
+        price = resolve_price(db, "App\\PrinterProcessStage", stage.id, payment_count, on_date, currency)
         cost = price["amount"] * payment_count
         total += cost
         missing |= not price["found"]
@@ -650,6 +650,10 @@ def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date 
 
 
 def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RUB", printing_override: int | None = None) -> dict:
+    # Stored paper/material prices and persisted costs have no currency column:
+    # they are RUB snapshots. Reject alternate output units before any writes.
+    if currency != "RUB":
+        raise ValueError("unsupported_calculation_currency: persisted calculations require RUB")
     printing = int(order.printing or 0) if printing_override is None else printing_override
     details = {
         "title": blank.title, "printing": printing,
@@ -709,7 +713,7 @@ def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RU
     if blank.printer_id:
         for index, count in enumerate(resulting_steps):
             print_start = count
-            printer_calc = calculate_wide_printer(db, blank, count, order.order_date) if order.order_type == "wide" else calculate_printer(db, blank.printer_id, count, blank.colors_front, blank.colors_back, order.order_date, None, currency)
+            printer_calc = calculate_wide_printer(db, blank, count, order.order_date, currency) if order.order_type == "wide" else calculate_printer(db, blank.printer_id, count, blank.colors_front, blank.colors_back, order.order_date, None, currency)
             total += printer_calc["result"]
             components["print"] += printer_calc["result"]
             resulting_steps[index] = printer_calc["pl_count"]
@@ -898,6 +902,10 @@ def calculate_other_work(db: Session, order_id: int, currency: str = "RUB") -> d
 
 def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
     """Aggregate order components using the legacy markup rules."""
+    # Includes RUB negotiated totals as well as RUB blank-price snapshots. Even
+    # an empty/work-only order must obey the persisted calculation contract.
+    if currency != "RUB":
+        raise ValueError("unsupported_calculation_currency: persisted calculations require RUB")
     component_totals = {
         "design": Decimal("0"), "redaction": Decimal("0"), "paper": Decimal("0"),
         "imagesetter": Decimal("0"), "print": Decimal("0"), "afterprint": Decimal("0"),

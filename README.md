@@ -44,6 +44,23 @@ Use the manual acceptance list in `../MIGRATION.md`. No PHP runtime is used.
 
 ## Runtime regression check
 
+### Calculation currency contract
+
+Persisted order and blank calculations are **RUB-only**. The `currency` argument
+on `calculate_order` and `calculate_blank` is retained for caller compatibility,
+but any value other than `RUB` raises `ValueError` before calculation or writes.
+HTTP recalculation already explicitly uses RUB. Stored `paper_price` snapshots
+(including manual overrides), negotiated order totals and persisted costs have
+no currency discriminator and are interpreted as RUB; recalculation never refreshes
+the stored unit price from the catalog. Reports/payroll consume these RUB values.
+
+Read-only component price helpers, including `calculate_wide_printer`, may resolve
+prices into a requested target currency. Like the archived `Price::inCurrency`,
+they use the current exchange rate, not the historical price date's rate. Their
+alternate-currency outputs must not be mixed with RUB snapshots or persisted as
+order/blank costs. Multi-currency persisted calculations require a separate
+storage/report contract; they are not an advertised capability of this migration.
+
 `uv run python -W error -m unittest discover -s tests -q` runs the backend suite
 with warnings treated as errors. The frozen lock includes Python 3.14-compatible
 FastAPI/Starlette, SQLAlchemy and Uvicorn; TestClient uses `httpx2`. SQL DATETIME
