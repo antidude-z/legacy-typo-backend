@@ -84,7 +84,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F15 | fixed | Shared BIFF8 print metadata for economy/wide/design/payment, saved A3/A4 and orientation, width-fit scaling, print areas and repeat rows; false XLSX capability removed. Serialized-metadata, focused and browser regressions pass; staff office-software/physical print approval remains pending. |
 | F16 | fixed | Blank/order mutation failures now retain input and surface HTTP/network diagnostics; submit/delete/restore/copy operations are guarded and confirmed. Existing permission-scoped trash listing/recovery is covered by real-session and browser regressions. Local focused/browser validation passed; deployment and Phase 2 remain pending. |
 | F17 | fixed | Positive imposition/processing divisors are enforced at reference and order boundaries; malformed historical factors return diagnostic 422 responses without writes, and calculator helpers no longer silently clamp zero afterprint/printer divisors. Focused validation passed locally; deployment and Phase 2 remain pending. |
-| F18 | unstarted | Mutation validation and trash scope. |
+| F18 | fixed | Central order/blank value and reference validation, deleted-parent/read scope, historical-orphan preservation, and copy/alias coverage implemented. Focused real-session regressions pass locally; deployment and Phase 2 remain pending. |
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
@@ -1724,3 +1724,39 @@ No restore rehearsal. Publication and independent verification follow.
   render backend `message` values and retain the form on 422. No deployment,
   push, schema migration, working-database access, Docker QA or Phase 2 scenario
   execution was performed. F18 remains the next unresolved functional blocker.
+
+## F18 mutation validation and trash scope — 2026-11-28 (local only)
+
+- Re-read the F18 review evidence, current order/blank routes and aliases,
+  models/storage ranges, resource-read helper, S03 order authorization, F04 blank
+  pricing validation, F08 operation ownership, orphan-preservation tests and the
+  legacy request/controller paths. Confirmed the remaining gaps: order updates
+  accepted nonexistent customer/manager/status/bill IDs and unsafe date/number
+  values; copy accepted the same replacement references; blank printer/process
+  relationships were not validated as one owned chain.
+- Added shared `validate_order_values`, `validate_order_references` and
+  `validate_blank_references` boundaries. Order title/format/volume lengths,
+  positive bounded printing, finite monetary/dimension ranges and ISO dates are
+  checked before writes. New or changed references must be active and compatible:
+  status, manager (not fired), customer, bill, printer, printer process, paper and
+  production-compatible material. A historical missing reference is preserved when
+  the submitted value is unchanged, but cannot be newly assigned or replaced by an
+  orphan. Printer processes must belong to the selected printer.
+- Applied validation to order create/update/copy and blank create/update paths,
+  including the compatibility POST/PUT order aliases. Order history now uses the
+  shared readable-resource scope, so deleted orders require `view_trashed` and
+  missing/deleted-parent reads do not leak through the direct history route.
+  Existing S03 central authorization continues to block child writes under deleted
+  parents and applies reader/restore/permanent-delete permissions consistently.
+- Added real-session regressions for invalid references, invalid dates, copy
+  bypasses, printer/process ownership, unchanged historical orphans, and no-write
+  behavior. Updated the synthetic authorization blank fixture to include valid
+  imposition because F17 correctly rejects zero-imposition calculation input.
+- Focused F18/F04 blank/reference suite: **33/33 passed**. Order authorization plus
+  orphan preservation: **27/27 passed**. The earlier combined command exceeded the
+  shell's 30-second capture limit and was split; individual runs passed. Python
+  compilation and backend diff checks pass.
+- No frontend source change was needed: existing forms already submit server
+  responses and preserve invalid input. No deployment, push, schema migration,
+  working-database access, historical rewrite, Docker QA or Phase 2 scenario
+  execution was performed. F19 remains the next unresolved functional blocker.

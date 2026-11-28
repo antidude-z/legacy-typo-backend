@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from app.models import Afterprint, AfterprintStage, Blank, BlankAfterprint, Material, Order, Paper, Price, Rate
+from app.models import Afterprint, AfterprintStage, Blank, BlankAfterprint, Material, Order, Paper, Price, Rate, Printer, PrinterProcess
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 
@@ -70,6 +70,30 @@ class BlankPriceSnapshotTests(EmployeeAuthorizationReviewTests):
             response = self.create(**values)
             self.assertEqual(response.status_code, 422, (values,response.text))
             self.assertIsNone(self.db.scalar(select(Blank)))
+
+    def test_order_and_blank_validation_rejects_new_orphans_and_bad_dates(self):
+        order = self.db.get(Order, 10)
+        before = (order.title, order.customer_id, order.bill_id, order.order_date)
+        for payload in ({'customer_id': 99999}, {'bill_id': 99999}, {'user_id': 99999}, {'status_id': 99999}, {'order_date': 'not-a-date'}):
+            response = self.client.put('/api/orders/10', headers=self.headers, json=payload)
+            self.assertEqual(response.status_code, 422, (payload, response.text))
+            self.db.expire_all()
+            order = self.db.get(Order, 10)
+            self.assertEqual((order.title, order.customer_id, order.bill_id, order.order_date), before)
+        self.db.add_all([Printer(id=1, title='Press', production_poly=True), PrinterProcess(id=1, printer_id=1, title='Process')])
+        self.db.commit()
+        response = self.create(printer_id=99999)
+        self.assertEqual(response.status_code, 422, response.text)
+        response = self.create(printer_id=1, printer_process_id=99998)
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertIsNone(self.db.scalar(select(Blank)))
+
+    def test_order_copy_rejects_new_orphan_references(self):
+        for field in ('customer_id', 'bill_id', 'user_id', 'status_id'):
+            response = self.client.post('/api/orders/10/copy', headers=self.headers,
+                                        json={field: 99999})
+            self.assertEqual(response.status_code, 422, (field, response.text))
+            self.assertEqual(self.db.query(Order).count(), 2)
 
     def test_recalculate_malformed_historical_inputs_returns_422_without_writes(self):
         response = self.create()

@@ -8,7 +8,7 @@ class OrderAuthorizationReviewTests(test_review_employee_authorization.EmployeeA
     def seed_children(self):
         self.db.add_all([Order(id=10, title='Parent', order_type='poly', status_id=1, printing=10),
                          Order(id=11, title='Other', order_type='poly', status_id=1, printing=10),
-                         Blank(id=20, order_id=10, title='Blank', printer_id=0)])
+                         Blank(id=20, order_id=10, title='Blank', printer_id=0, details_per_sheet=1, details_per_blank=1, different_details=1)])
         for model, key in ((OrderPrepress, 'prepress_id'), (OrderRedaction, 'redaction_id'),
                            (OrderCompile, 'compile_id'), (OrderOtherWork, 'other_work_id')):
             self.db.add(model(id=20, order_id=10, **{key: 1}, quantity=1))

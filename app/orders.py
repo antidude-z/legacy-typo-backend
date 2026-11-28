@@ -12,8 +12,8 @@ from .blank_afterprints import decode_parameters, serialize_afterprint
 from .calculation_snapshot import SCHEMA, VERSION, read_snapshot
 
 from .models import (
-    Action, Afterprint, AfterprintParameter, AfterprintParameterValue, AfterprintStage, AfterprintStageMaterial, Bill, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, CompileStageMaterial, Customer, Material, Order, OrderCompile, OrderMarkup, OrderOtherWork,
-    OrderPrepress, OrderRedaction, OrderStatus, OtherWork, Paper, PaperFormat, PaperType, Prepress, Price, Printer, PrinterField, PrinterProcess, PrinterProcessStage, Rate, Redaction, Service, User,
+    Action, Afterprint, AfterprintParameter, AfterprintParameterValue, AfterprintStage, AfterprintStageMaterial, Bill, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, CompileStageMaterial, Customer, Order, OrderCompile, OrderMarkup, OrderOtherWork,
+    OrderPrepress, OrderRedaction, OrderStatus, OtherWork, Paper, PaperFormat, PaperType, Prepress, Price, Printer, PrinterField, PrinterProcess, PrinterProcessStage, Rate, Redaction, Service, User, Material,
 )
 
 
@@ -398,6 +398,85 @@ def normalize_blank_price(db: Session, payload: dict, order_type: str, existing:
                 raise ValueError('missing_blank_price')
             values['paper_price'] = price['amount'].quantize(Decimal('0.01'))
     return values
+
+
+def validate_order_references(db: Session, values: dict, existing: Order | None = None) -> None:
+    """Reject newly assigned missing/deleted parents but preserve unchanged history."""
+    checks = {
+        'status_id': (OrderStatus, 'status'),
+        'user_id': (User, 'manager'),
+        'customer_id': (Customer, 'customer'),
+        'bill_id': (Bill, 'bill'),
+    }
+    for field, (model, label) in checks.items():
+        if field not in values or values[field] in (None, '', 0, '0'):
+            continue
+        try:
+            identity = int(values[field])
+        except (TypeError, ValueError):
+            raise ValueError(f'invalid_{label}_reference') from None
+        old = getattr(existing, field, None) if existing is not None else None
+        if existing is not None and identity == old:
+            continue
+        row = db.get(model, identity)
+        if row is None or getattr(row, 'deleted_at', None) is not None:
+            raise ValueError(f'invalid_{label}_reference')
+        if model is User and bool(row.fired):
+            raise ValueError('invalid_manager_reference')
+
+
+def validate_order_values(values: dict) -> None:
+    """Validate storage ranges independently of client-side form controls."""
+    if 'title' in values and (not isinstance(values['title'], str) or not values['title'].strip() or len(values['title']) > 100):
+        raise ValueError('invalid_order_title')
+    if 'format' in values and values['format'] is not None and len(str(values['format'])) > 50:
+        raise ValueError('invalid_order_format')
+    if 'volume' in values and values['volume'] is not None and len(str(values['volume'])) > 50:
+        raise ValueError('invalid_order_volume')
+    if 'printing' in values:
+        if isinstance(values['printing'], bool) or not str(values['printing']).isdigit() or not (0 < int(values['printing']) <= 2147483647):
+            raise ValueError('invalid_printing')
+    for field in ('width', 'height', 'total'):
+        if field in values:
+            amount = _decimal(values[field])
+            if not amount.is_finite() or amount < 0 or amount > Decimal('99999999.99'):
+                raise ValueError('invalid_amount')
+
+
+def validate_blank_references(db: Session, payload: dict, order_type: str, existing: Blank | None = None) -> None:
+    """Validate printer/process/material relationships at the blank boundary."""
+    if 'title' in payload and (not isinstance(payload['title'], str) or not payload['title'].strip() or len(payload['title']) > 50):
+        raise ValueError('invalid_blank_title')
+    def identity(field):
+        raw = payload.get(field, getattr(existing, field, None) if existing else None)
+        if raw in (None, '', 0, '0'):
+            return None
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            raise ValueError('invalid_blank_reference') from None
+
+    printer_id = identity('printer_id')
+    process_id = identity('printer_process_id')
+    if printer_id is not None and not (existing is not None and printer_id == existing.printer_id):
+        printer = db.get(Printer, printer_id)
+        if printer is None or printer.deleted_at is not None:
+            raise ValueError('invalid_printer_reference')
+    if process_id is not None and not (existing is not None and process_id == existing.printer_process_id):
+        process = db.get(PrinterProcess, process_id)
+        if process is None or process.deleted_at is not None or process.printer_id != printer_id:
+            raise ValueError('invalid_printer_process_reference')
+    if process_id is not None and printer_id is not None:
+        process = db.get(PrinterProcess, process_id)
+        if process is not None and process.printer_id != printer_id:
+            raise ValueError('invalid_printer_process_reference')
+    for field, model, production in (('paper_id', Paper, None), ('material_id', Material, f'production_{order_type}')):
+        ref_id = identity(field)
+        if ref_id is None or (existing is not None and ref_id == getattr(existing, field)):
+            continue
+        row = db.get(model, ref_id)
+        if row is None or row.deleted_at is not None or (production and not getattr(row, production, False)):
+            raise ValueError('incompatible_blank_reference' if production else 'invalid_blank_reference')
 
 
 def currency_rate(db: Session, source: str, target: str, on_date: date | None = None) -> Decimal:

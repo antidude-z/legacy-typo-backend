@@ -23,7 +23,7 @@ from .config import APP_URL, DATABASE_MODE, DATABASE_URL, LOGIN_RATE_LIMIT, LOGI
 from .db import Base, engine, get_db
 from .models import Action, Afterprint, AfterprintStage, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, Material, Option, OtherWork, Paper, PaperFormat, Prepress, Price, Printer, PrinterProcess, PrinterProcessStage, Redaction, Service, User, Order, OrderCompile, OrderMarkup, OrderOtherWork, OrderPrepress, OrderRedaction, PasswordReset
 from .navigation import build_navigation
-from .orders import _decimal, normalize_blank_price, normalize_blank_production, serialize_blank, blank_metadata, calculate_afterprint, calculate_blank, calculate_order, calculate_printer, calculation_input_errors, create_order, list_metadata, orders_query, resolve_price, serialize_history, serialize_order, serialize_order_detail
+from .orders import _decimal, normalize_blank_price, normalize_blank_production, serialize_blank, blank_metadata, calculate_afterprint, calculate_blank, calculate_order, calculate_printer, calculation_input_errors, create_order, list_metadata, orders_query, resolve_price, serialize_history, serialize_order, serialize_order_detail, validate_blank_references, validate_order_references, validate_order_values
 from .payroll import register_payroll_routes
 from .csrf import CSRF_COOKIE, CSRFMiddleware, token_for_session
 from .bootstrap import initialize_database
@@ -696,6 +696,7 @@ def order_create(
     if user is None:
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     try:
+        validate_order_values({"title": order_title, "format": order_format, "printing": order_printing or (1 if order_type == 'wide' else 1000), "volume": order_volume, "total": order_total, "width": order_width, "height": order_height})
         item = create_order(db, user.id, order_type, {"title": order_title, "format": order_format, "printing": order_printing, "volume": order_volume, "total": order_total, "width": order_width, "height": order_height})
     except (ValueError, ArithmeticError):
         db.rollback()
@@ -718,10 +719,11 @@ def order_detail(order_id: int, request: Request, db: Session = Depends(get_db))
 
 @app.get("/api/orders/{order_id}/history", tags=["orders"])
 def order_history(order_id: int, request: Request, db: Session = Depends(get_db)):
-    if current_user(request, db) is None:
+    user = current_user(request, db)
+    if user is None:
         return JSONResponse({"error": "unauthorized"}, status_code=401)
-    if db.get(Order, order_id) is None:
-        return JSONResponse({"error": "not_found"}, status_code=404)
+    from .resource_reads import readable_resource
+    readable_resource(db, user, Order, order_id)
     return {"items": serialize_history(db, order_id)}
 
 
@@ -737,6 +739,8 @@ def order_update(order_id: int, request: Request, payload: dict, db: Session = D
     original = {"status_id": item.status_id, "user_id": item.user_id, "printing": item.printing, "total": item.total}
     values = payload.get("order", payload)
     try:
+        validate_order_values(values)
+        validate_order_references(db, values, item)
         parsed_amounts = {field: _decimal(values[field]) for field in ("width", "height", "total") if field in values}
         parsed_dates = {field: datetime.strptime(values[field], '%Y-%m-%d').date() if values[field] else None
                         for field in ('order_date', 'prod_date', 'deadline') if field in values}
@@ -798,7 +802,19 @@ def order_copy(order_id: int, request: Request, payload: dict, db: Session = Dep
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     if source is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
-    item = create_order(db, user.id, source.order_type, {"title": payload.get("title", source.title), "format": payload.get("format", source.format), "printing": payload.get("printing", source.printing), "volume": payload.get("volume", source.volume), "width": payload.get("width", source.width), "height": payload.get("height", source.height), "total": payload.get("total", source.total)}, source)
+    values = {"title": payload.get("title", source.title), "format": payload.get("format", source.format),
+              "printing": payload.get("printing", source.printing), "volume": payload.get("volume", source.volume),
+              "width": payload.get("width", source.width), "height": payload.get("height", source.height),
+              "total": payload.get("total", source.total), "status_id": payload.get("status_id", source.status_id),
+              "user_id": payload.get("user_id", source.user_id), "customer_id": payload.get("customer_id", source.customer_id),
+              "bill_id": payload.get("bill_id", source.bill_id)}
+    try:
+        validate_order_values(values)
+        validate_order_references(db, values, source)
+        item = create_order(db, user.id, source.order_type, values, source)
+    except (ValueError, ArithmeticError, TypeError):
+        db.rollback()
+        return JSONResponse({"error": "invalid_order_reference"}, status_code=422)
     # Preserve the operational content of an order copy while keeping deleted
     # historical children out of the new order.
     source_markups = db.scalars(select(OrderMarkup).where(OrderMarkup.order_id == source.id, OrderMarkup.deleted_at.is_(None))).all()
@@ -1126,6 +1142,7 @@ def blank_create(order_id: int, request: Request, payload: dict, db: Session = D
     if order is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
     try:
+        validate_blank_references(db, payload, order.order_type or 'poly')
         payload['afterprints'] = normalize_afterprints(db, payload.get('afterprints', []), order.order_type or 'poly')
     except ValueError as error:
         return JSONResponse({'error': str(error), 'message': str(error)}, status_code=422)
@@ -1158,6 +1175,7 @@ def blank_update(order_id: int, blank_id: int, request: Request, payload: dict, 
         return JSONResponse({"error": "not_found"}, status_code=404)
     order = db.get(Order, order_id)
     try:
+        validate_blank_references(db, payload, order.order_type if order else 'poly', item)
         if 'afterprints' in payload:
             payload['afterprints'] = normalize_afterprints(db, payload['afterprints'], order.order_type if order else 'poly', item.id)
         payload = normalize_blank_price(db, payload, order.order_type if order else "poly", item)
