@@ -1,7 +1,9 @@
 # Phase 1 review remediation
 
-Phase 2 has not started. Focused Phase 1 tests are not scenario executions.
-Scenario report pairs will be initialized at Phase 2 entry as required by scenarios.md.
+Phase 2 started locally on 2026-11-28 after backend ddf60e8 / frontend f9c90c6.
+Exactly twenty scenario reports are initialized in the workspace scenario-reports
+directory. Selected checks have run; full scenario acceptance remains IN PROGRESS.
+See the appended Phase 2 evidence and individual report pairs for unrun scope.
 
 ## Finding register
 
@@ -1920,3 +1922,48 @@ No restore rehearsal. Publication and independent verification follow.
   running in f21-backend-final.txt / f21-backend-final.err; outcome appended next.
 - Disposable browser services are stopped; Docker harness removed owned containers.
   Python compilation and both diff checks pass. Phase 2 remains deferred.
+
+## Phase 2 local execution increment — 2026-11-28
+
+- Read scenarios.md in full and entered Phase 2 on backend ddf60e8 / frontend
+  f9c90c6. Created exactly twenty reports at workspace scenario-reports, named
+  scenario-01 through scenario-10 deviations/fix-progress pairs. Initial NOT RUN
+  entries are retained; per-check execution rows, original mismatches, retests,
+  full-checklist reconciliation, unrun scope and limitations were appended.
+- Added scripts/phase2_qa.py to reproduce per-scenario selected regression batches
+  and append evidence without replacing old observations. These are PARTIAL
+  scenario executions, not ten completed acceptance workflows. Added integrated
+  real-session book and wide workflows with numeric and PDF/XLS assertions.
+- Batch results: SC01 27 tests OK; SC02 44 run OK with14 opt-in skips;
+  SC03 179 OK; SC04 59 OK; SC05 initially18 OK then19 OK after new regression;
+  SC06 25 OK (tie characterization is not policy approval); SC07 22 OK;
+  SC08 76 OK; SC09 16 OK; SC10 101 OK. Counts include inherited regression classes.
+- SC05-D01 confirmed application defect: historical zero-width wide order/blank
+  returned200 and overwrote old cost/snapshot with zero-area output. Shared
+  calculation_input_errors now diagnoses nonpositive/nonfinite wide order and
+  blank dimensions. Both HTTP recalculation paths return422 before writes; reads
+  remain200. Focused final22 checks passed in3.252s, including book, positive wide,
+  every width/height null/zero/negative diagnostic, F20 and blank calculations.
+- SC03-D01: default Playwright cwd still referenced nonexistent ../backend;
+  corrected to ../legacy-typo-backend. SC10-D01: older lifecycle test omitted F16
+  confirmation handlers and dismissed deletes; added explicit acceptance while
+  existing F16 tests retain cancellation controls. First full browser run41 passed,
+  one skipped, one stale-test failure; corrected final full run **42 passed,
+  one opt-in registration skip in1.4m**, using normal isolated startup/cleanup.
+- SC06-D01: exact price date/threshold ties are unspecified in archived/current
+  ordering. Exploratory newest-ID expectation lacked an approved source; no
+  monetary ordering change made. SQLite observed oldest ID; cross-engine
+  deterministic tie winner remains a recorded business decision, not a fixed bug.
+- Phase2 disposable Docker payroll concurrency:16/16 InnoDB in33.957s and16/16
+  MyISAM in29.130s, guarded temporary typography_runtime_test only; container removed.
+- Frontend32/32 and production build passed. Full backend discovery is running;
+  final evidence appended below. Generated DB/artifacts/logs are not committed.
+- Open scope is itemized in report pairs: full historical MySQL import/reconciliation,
+  combined all-feature book/wide/destructive browser fixtures, negative-payment/
+  margin/reopening decisions, S02 rollout inventory, S11 TLS, current banking and
+  physical-print approval. No acceptance/readiness claim. No VM access, remote
+  push, deployment, working-database access or source-dump modification.
+
+### Phase 2 increment final regression
+
+Full backend1265 tests in560.196s, OK333 opt-in skips, warnings as errors. Field-by-field dimension diagnostic regression added after discovery started is covered by final focused22/22. Frontend32/32, build passed, full Chromium42 passed/1 opt-in skip. Exactly20 root reports verified, mirrored in docs/phase2 for Git retention. All scenario outcomes remain PARTIAL/IN PROGRESS; see per-check NOT RUN/BLOCKED rows. This is a committed execution increment, not completion of requested Phase2 acceptance.

@@ -597,7 +597,17 @@ def calculation_input_errors(db: Session, order: Order) -> list[str]:
     errors = []
     if int(order.printing or 0) <= 0:
         errors.append("order.printing must be positive")
+    if order.order_type == 'wide':
+        for field in ('width', 'height'):
+            value = Decimal(str(getattr(order, field) or 0))
+            if not value.is_finite() or value <= 0:
+                errors.append(f'order.{field} must be positive')
     for blank in db.scalars(select(Blank).where(Blank.order_id == order.id, Blank.deleted_at.is_(None))).all():
+        if order.order_type == 'wide':
+            for field in ('width', 'height'):
+                value = Decimal(str(getattr(blank, field) or 0))
+                if not value.is_finite() or value <= 0:
+                    errors.append(f'blank:{blank.id}.{field} must be positive')
         if order.order_type in {"book", "poly"} and not (int(blank.details_per_sheet or 0) or int(blank.pages_per_sheet or 0)):
             errors.append(f"blank:{blank.id}.imposition must be positive")
         if blank.printer_id:

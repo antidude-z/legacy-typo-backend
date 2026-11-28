@@ -1,0 +1,75 @@
+# Scenario 09 — Historical records and orphans
+
+## Run and scope
+
+Status: **NOT RUN**. Local Phase 2 only. Synthetic disposable SQLite fixtures;
+guarded separately owned MySQL tests and browser workflows recorded when executed.
+No VM/working-database access. See workspace scenarios.md for the full checklist.
+
+## Check results
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| Full scenario checklist | scenarios.md scenario 09 | All listed workflow/role/artifact/invariant checks | Pending execution and coverage reconciliation | NOT RUN | No Phase 1 result counted as a Phase 2 run |
+
+## Deviation register
+
+Not yet assessed; an unrun check is not evidence of no deviations.
+
+## Retest and outcome
+
+Status: **NOT RUN**. Business approval, physical print, TLS/SMTP and historical
+full-clone acceptance are not inferred from local automation.
+
+### Execution 2026-11-28T13:01:15+00:00
+
+backend ddf60e8, frontend f9c90c6. Disposable fixtures only.
+
+The following are individually rerun regression checks selected for this scenario.
+They do not establish that every full-workflow step has been executed.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| `tests.test_orphan_preservation.OrphanPreservationTests.test_bill_preserves_old_missing_parents_but_rejects_new_orphans` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_orphan_preservation.OrphanPreservationTests.test_customer_preserves_missing_group_without_accepting_new_orphans` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_orphan_preservation.OrphanPreservationTests.test_order_and_blank_reads_and_unrelated_edit_preserve_ids` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_calculation_response_and_report_adapter_keep_every_component` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_legacy_and_early_snapshots_are_read_without_mutation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_material_adapter_keeps_afterprint_units_and_compilation_once` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_v2_print_iterations_are_not_reduced_to_the_last_run` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_non_finite_values_are_rejected` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_objects_references_truncated_and_oversized_arrays_rejected` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_safe_roundtrip_with_russian_text_and_nested_arrays` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_scalar_array_and_utf8_byte_lengths` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_historical_audit.HistoricalAuditTests.test_audit_is_read_only_and_reports_calc_details` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_historical_audit.HistoricalAuditTests.test_audit_reports_customer_payer_associations_without_mutating_them` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_historical_audit.HistoricalAuditTests.test_audit_reports_payroll_snapshots_and_eligibility_integrity` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_validate_import.ImportValidationTests.test_clean_import_is_valid` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_validate_import.ImportValidationTests.test_foreign_key_violation_is_reported` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+
+Tests run: 16; failures: 0; errors: 0; skips: 0.
+
+Scenario status: **IN PROGRESS** pending full checklist coverage reconciliation.
+
+## Full checklist reconciliation — local Phase 2
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| Orphan reads/unrelated edits/new invalid references | Synthetic SQLite missing parents remain unchanged; newly assigned bad IDs rejected | scenarios.md scenario 09 | Synthetic SQLite missing parents remain unchanged; newly assigned bad IDs rejected | PASS | phase2-sc09.err; named test sources; separate browser evidence below |
+| PHP/current snapshot and safe parsing | Serialization/snapshot/historical audit tests; no mass rewrite | scenarios.md scenario 09 | Serialization/snapshot/historical audit tests; no mass rewrite | PASS | phase2-sc09.err; named test sources; separate browser evidence below |
+| Imported full historical MySQL workflow | VM-oriented full-clone orchestrator not run; local full dump import harness still needed | scenarios.md scenario 09 | VM-oriented full-clone orchestrator not run; local full dump import harness still needed | NOT RUN | phase2-sc09.err; named test sources; separate browser evidence below |
+| Historical out-of-limit unrelated-edit policy coverage | Not all fields outside current validation limits exercised | scenarios.md scenario 09 | Not all fields outside current validation limits exercised | NOT RUN | phase2-sc09.err; named test sources; separate browser evidence below |
+
+**Outcome: PARTIAL / IN PROGRESS**, not scenario acceptance. Executed checks above are evidence, not substitutes for unrun scope. No unexpected shared-data mutation observed. No working DB/VM was used.
+
+### Browser execution evidence — 2026-11-28
+
+Default local Playwright harness after SC03-D01/SC10-D01 fixes: **42 passed, one opt-in registration skip in 1.4m**. Relevant executed workflows: orphan selector-preservation workflow. Evidence: phase2-browser-final.txt / phase2-browser-final.err; source under rework/legacy-typo-frontend/e2e. One skipped generic-registration test requires explicit owned opt-in fixture; registration API checks ran under SC01. Browser result covers named portions only, not every scenario step. Synthetic browser-e2e.db only; working DB/VM not accessed.
+
+
+### Deviation assessment for executed checks
+No additional confirmed application deviations observed in this scenario's executed checks. Shared fixes SC03-D01 (harness) and SC10-D01 (confirmation test) are recorded once in their owner pairs; SC05-D01 applies to historical wide recalculation also relevant to SC09. This is not a claim about NOT RUN/BLOCKED rows. Retain outstanding checklist and business decisions above.
+
+
+### Final regression evidence for this increment
+Full backend:1265 tests in560.196s, OK,333 opt-in skips (phase2-backend.err). Final field-by-field historical-dimension test was added after discovery started and passed in focused22-test rerun. Frontend32/32; build162 modules passed; browser42 passed/1 opt-in skip. Scope remains PARTIAL/IN PROGRESS per checklist, no cutover approval. Root reports mirrored into versioned backend docs/phase2 by scripts.phase2_qa --archive.
