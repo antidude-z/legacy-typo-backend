@@ -82,7 +82,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F13 | fixed | Passport PDF now consumes the normalized F11 snapshot for print passes, finishing parameters/quantities, compilation stages/materials, other works, material units and blank/order comments; wide-format output remains separate and long instructions paginate. Focused PDF and full-suite evidence recorded below. |
 | F14 | fixed | Local controlled recipient/payer requisites, settings UI and XLS content implemented; real-session/workbook and browser acceptance pass. Current banking data and accounting/print approval remain operator-owned rollout gates; see F14 evidence below. |
 | F15 | fixed | Shared BIFF8 print metadata for economy/wide/design/payment, saved A3/A4 and orientation, width-fit scaling, print areas and repeat rows; false XLSX capability removed. Serialized-metadata, focused and browser regressions pass; staff office-software/physical print approval remains pending. |
-| F16 | unstarted | Blank mutation errors and lifecycle UI. |
+| F16 | fixed | Blank/order mutation failures now retain input and surface HTTP/network diagnostics; submit/delete/restore/copy operations are guarded and confirmed. Existing permission-scoped trash listing/recovery is covered by real-session and browser regressions. Local focused/browser validation passed; deployment and Phase 2 remain pending. |
 | F17 | unstarted | Imposition/divisor validation. |
 | F18 | unstarted | Mutation validation and trash scope. |
 | F19 | unstarted | Nested routes and hash destinations. |
@@ -1639,3 +1639,49 @@ No restore rehearsal. Publication and independent verification follow.
   and production build passed. Python compilation and staged diff checks pass.
   Final independent F15 metadata rerun **3/3 in 0.258s**. No QA servers or owned
   Docker QA containers remain. F16 remains the next unresolved functional blocker.
+
+## F16 blank mutation failures and recovery — 2026-11-28 (local only)
+
+- Re-read the complete F16 finding, the legacy BlankController lifecycle, the
+  rework order API, S03 order authorization/resource scope, F06 child-refresh
+  behavior, Svelte blank handlers, browser fixture roles and existing tests.
+  The backend already had the required permission-aware trash behavior from the
+  security work: `view_trashed` includes deleted blanks, `restore_trashed`
+  restores them, `delete_trashed` permanently removes them, deleted parents and
+  cross-parent children are denied, and ordinary readers do not see deleted rows.
+  Existing real-session authorization tests prove this without mocked permissions.
+- Added a shared frontend `orderMutation` boundary. It distinguishes HTTP
+  validation/authorization/server failures, malformed response bodies and network
+  aborts, including the controlled `missing_blank_price` diagnostic. Blank form
+  state, dirty parent state and navigation are changed only after a confirmed
+  successful response; failed create/edit/copy/delete/restore/order-delete
+  requests leave the user on the current screen with the entered values intact.
+- Added busy guards for blank create/edit/copy/delete/restore and order lifecycle
+  operations. The form and lifecycle controls disable during the request, while
+  handler-level guards prevent programmatic/double submits. Successful child
+  mutations retain F06's child-only refresh and invalidate the calculation rather
+  than reloading away unsaved parent fields.
+- Added native confirmation before soft-delete and permanent-delete actions.
+  Permanent deletion uses the explicit `/permanent` endpoint only for a row already
+  in trash; cancellation makes no request. Existing successful recovery controls
+  remain permission-derived from the backend response rather than menu visibility.
+- Added permanent frontend helper/unit coverage for 422/403/500, malformed JSON,
+  validation details, missing-price diagnostics and network failure. Added two
+  isolated local Chromium workflows covering all mutation failure classes,
+  retained blank/parent inputs, retry, duplicate-submit suppression, copy
+  invalidation, delete confirmation, restore/permanent delete, and reader trash
+  isolation. No working database or remote service was used.
+- F16 focused backend real-session order authorization: **24/24 passed in
+  18.412s**, including deleted-parent/child scope, cross-parent denial,
+  repeated lifecycle requests, restore/permanent-delete capability and
+  view-trash filtering. Frontend unit suite: **31/31 passed**. Production build:
+  **passed**, Vite transformed 162 modules. F16 Chromium: **2/2 passed in 6.7s**.
+  Python/backend and frontend diff checks are clean.
+- One initial F16 browser command was intentionally superseded: it set managed-local
+  mode without starting the disposable services and failed before navigation with
+  connection refused. The corrected run started the browser-only SQLite fixture,
+  local Uvicorn/Vite processes, then passed both workflows. The first failed
+  setup run is not counted as application evidence.
+- Local QA services were stopped after validation. No deployment, push, schema
+  migration, working-database access, historical rewrite or Phase 2 scenario
+  execution was performed. F17 remains the next unresolved functional blocker.
