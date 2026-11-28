@@ -17,3 +17,9 @@ Reports initialized at Phase 2 entry; no fix or verification claimed.
 
 
 No scenario-specific application fix required by executed checks so far. Shared harness/lifecycle fixes are tracked under SC03-D01 and SC10-D01; historical wide fix under SC05-D01. No acceptance claim for unrun rows.
+
+| SC09-D01 | in progress | Accounting readers assume every MySQL DATE is Python date | Pending accounting_bills.py/accounting_payments.py | test_mysql_zero_dates_render_without_mutation | Docker InnoDB reproduced AttributeError | Normalize display only; preserve historical bytes; both-engine retest |
+
+- 2026-11-28 continuation: accounting/payment/payroll/zero-date checks above rerun; shared SC08-D01 and SC09-D01 fixed and locally retested. Four cases passed on each Docker engine; new payroll browser passes within43/1skip full run. See paired report; scenario still partial.
+
+| SC09-D01 | verified locally | Display-only legacy_date normalization for bill/payment list/detail/search | app/accounting_bills.py; app/accounting_payments.py | Owned zero-date MySQL test, all four paths |4/4 on each engine; exact table values unchanged | Full historical import still unrun |

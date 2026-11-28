@@ -138,3 +138,44 @@ No additional confirmed application deviations observed in this scenario's execu
 
 ### Final regression evidence for this increment
 Full backend:1265 tests in560.196s, OK,333 opt-in skips (phase2-backend.err). Final field-by-field historical-dimension test was added after discovery started and passed in focused22-test rerun. Frontend32/32; build162 modules passed; browser42 passed/1 opt-in skip. Scope remains PARTIAL/IN PROGRESS per checklist, no cutover approval. Root reports mirrored into versioned backend docs/phase2 by scripts.phase2_qa --archive.
+
+
+### SC08-D01 — deleted bill remains eligible for draft commission
+
+Continuation baseline backend23020ed/frontend0b60bfe. Real-session fixture order95101,
+bill95101 paid/closed/filed, total100, manager synthetic target. Draft contains salary3.
+Authorized DELETE bill returns200 and preserves order.bill_id. Refresh draft still
+contains the order/salary3 instead of excluding the unavailable bill. Current query
+filters deleted orders but not deleted bills; unlike normal ORM bill relationship
+usage this explicit join bypasses soft-delete semantics. Financial integrity P1.
+Invariant: draft eligibility requires an active paid/closed/filed bill; restore may
+reestablish eligibility, paid snapshots never change. Source: scenarios07/08/10 and
+legacy refresh's bill-availability check (not its raw new-order query bug).
+Record before fix. Test test_deleted_bill_releases_draft_claim_and_restore_reestablishes_eligibility
+reproduces failure on SQLite. No working data involved.
+
+### Continuation — SC07/08/09/10 accounting boundaries (2026-11-28)
+
+Baseline backend23020ed/frontend0b60bfe. All fixtures synthetic: SQLite memory or
+owned Docker MySQL8 tmpfs typography_runtime_test; real synthetic roles with exact
+accounting/payroll grants and session-bound CSRF. No working database/VM access.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| Partial/exact/overpayment | 25.50 +74.50 +1 against100 | sums25.50/100/101; manual flags unchanged | Exact Decimal sums, no auto flag changes | PASS | test_phase2_accounting, SQLite and both MySQL engines |
+| Signed adjustment | -1 after101 | Legacy PaymentController accepts signed value; characterize100 | sum100, flags unchanged | PASS | Business approval of refund semantics remains separate |
+| Invalid values | NaN, Infinity,1.001,100000000 |422; no writes |422, all modeled tables unchanged | PASS | Real-session snapshot comparison |
+| Deleted bill draft eligibility | Delete paid/closed/filed bill, refresh draft | Remove claim, preserve order.bill_id; restore requalifies | Before fix retained salary3; after fix releases/restores | PASS after fix | SC08-D01; new browser plus APIs |
+| Paid stability | Mark payroll paid, delete bill, read/export | Preserve stored claim/amounts | Item unchanged; XLS contains linked order and commission3 | PASS | Paid preservation regression |
+| Historical zero DATE | Store0000-00-00 in bill/payment in owned MySQL only | List/detail/search/payment detail200; blank date display; no data rewrite | Before fix AttributeError; after fix all four routes200 unchanged | PASS after fix | SC09-D01; InnoDB/MyISAM |
+
+Docker final run:4/4 InnoDB in6.086s and4/4 MyISAM in5.003s; no skips.
+Paid-export content assertion added afterward and passed in SQLite focused3/3
+in1.820s. Neighbor payroll claim/deduction suites66/66 in53.178s.
+Full browser43 passed, one opt-in registration skip in1.5m, including new
+SC08 deleted-bill payroll workflow. Frontend32/32/build passed. Full backend
+running; final result appended. Unrun full historical dump/combined workflows and
+previous business/rollout decisions remain open; scenario acceptance stays partial.
+
+### Continuation final regression
+Full backend1290 tests in580.192s, OK339 opt-in skips, warnings as errors. Full browser43 passed/1 opt-in skip; frontend32/32/build passed. Final Docker rerun includes paid XLS assertions:4/4 InnoDB6.110s and4/4 MyISAM5.199s. Original failed Docker run retained in phase2b-mysql.err; successful final phase2b-mysql-complete.err supersedes it. New tests added after backend discovery started passed focused3/3 and final Docker. Scenario remains partial; no working data touched.

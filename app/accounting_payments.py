@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from .accounting_bills import bill_date
 from .db import get_db
 from .models import Bill, Payment
+from .orders import legacy_date
 from .accounting_authorization import accounting_capabilities, require_accounting_delete
 
 
@@ -51,7 +52,7 @@ def register_payment_routes(app, current_user):
         row = row_for(bill_id, identity, db)
         if row.deleted_at and not user.has_permission("view_trashed"): raise HTTPException(404)
         return {"bill": {"id": bill.id, "number": bill.number, "deleted": bill.deleted_at is not None},
-                "item": {"id": row.id, "amount": str(row.amount), "payment_date": row.payment_date.isoformat(), "deleted": row.deleted_at is not None}, **flags(user)}
+                "item": {"id": row.id, "amount": str(row.amount), "payment_date": legacy_date(row.payment_date) or "", "deleted": row.deleted_at is not None}, **flags(user)}
 
     @app.post("/api/accounting/bills/{bill_id}/payments", tags=["accounting"])
     def create(bill_id: int, request: Request, payload: dict, db: Session = Depends(get_db)):

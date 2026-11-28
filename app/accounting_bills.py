@@ -9,6 +9,7 @@ from .db import get_db
 from .models import Bill, Order, Payer, Payment, User
 from .reference_inventory import integer
 from .resource_reads import readable_resource
+from .orders import legacy_date
 from .accounting_authorization import accounting_capabilities, require_accounting_delete
 
 
@@ -74,7 +75,7 @@ def register_bill_routes(app, current_user):
         return db.scalar(select(func.sum(Payment.amount)).where(Payment.bill_id == identity, Payment.deleted_at.is_(None))) or Decimal("0")
 
     def serialize(row, db):
-        return {"id":row.id,"number":row.number,"bill_date":row.bill_date.isoformat() if row.bill_date else "",
+        return {"id":row.id,"number":row.number,"bill_date":legacy_date(row.bill_date) or "",
                 "amount":str(row.amount),"currency":row.currency,"user_id":row.user_id or 0,"payer_id":row.payer_id or 0,
                 "manager":f"{row.manager.surname or ''} {row.manager.name}".strip() if row.manager else "",
                 "payer":row.payer.title if row.payer else "", "paid_sum":str(paid_sum(row.id, db)),
@@ -134,7 +135,8 @@ def register_bill_routes(app, current_user):
             query = query.where(or_(Bill.number.ilike(f"{token}%"),User.name.ilike(f"{token}%"),User.surname.ilike(f"{token}%"),Payer.title.ilike(f"%{token}%")))
         for row in db.scalars(query.order_by(Bill.number).limit(20)).all():
             manager = f" ({row.manager.surname or ''} {row.manager.name[:1]}.)" if row.manager else ""
-            date = row.bill_date.strftime("%d.%m.%Y г.") if row.bill_date else ""
+            value = legacy_date(row.bill_date)
+            date = datetime.strptime(value, '%Y-%m-%d').strftime("%d.%m.%Y г.") if value else ""
             result.append({"id":row.id,"text":f"{row.number} от {date}{manager}" + (f", {row.payer.title}" if row.payer else "")})
         return result
 
@@ -145,7 +147,7 @@ def register_bill_routes(app, current_user):
         query = select(Payment).where(Payment.bill_id == identity)
         if not user.has_permission("view_trashed"): query = query.where(Payment.deleted_at.is_(None))
         return {"item":serialize(row,db),"metadata":options(db),"orders_total":str(sum((x.total for x in orders), Decimal("0.00"))),"orders":[{"id":x.id,"title":x.title,"printing":x.printing,"total":str(x.total),"price":str(x.total/x.printing if x.printing else 0),"url":f"/orders/{x.id}"} for x in orders],
-                "payments":[{"id":x.id,"payment_date":x.payment_date.isoformat(),"amount":str(x.amount),"deleted":x.deleted_at is not None} for x in db.scalars(query.order_by(Payment.id)).all()],**flags(user)}
+                "payments":[{"id":x.id,"payment_date":legacy_date(x.payment_date) or "","amount":str(x.amount),"deleted":x.deleted_at is not None} for x in db.scalars(query.order_by(Payment.id)).all()],**flags(user)}
 
     @app.post("/api/accounting/bills", tags=["accounting"])
     def create(request: Request, payload: dict, db: Session = Depends(get_db)):

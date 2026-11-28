@@ -1967,3 +1967,31 @@ No restore rehearsal. Publication and independent verification follow.
 ### Phase 2 increment final regression
 
 Full backend1265 tests in560.196s, OK333 opt-in skips, warnings as errors. Field-by-field dimension diagnostic regression added after discovery started is covered by final focused22/22. Frontend32/32, build passed, full Chromium42 passed/1 opt-in skip. Exactly20 root reports verified, mirrored in docs/phase2 for Git retention. All scenario outcomes remain PARTIAL/IN PROGRESS; see per-check NOT RUN/BLOCKED rows. This is a committed execution increment, not completion of requested Phase2 acceptance.
+
+## Phase 2 continuation — accounting, payroll and historical dates (2026-11-28)
+
+- Resumed unresolved scenarios07/08/09/10 on backend23020ed/frontend0b60bfe.
+  Permanent real-session edge fixtures reproduced two bugs before fixes, recorded
+  in their owner report pairs as SC08-D01 and SC09-D01.
+- SC08-D01: soft-deleted paid/closed/filed bills remained eligible for draft salary.
+  Explicit payroll join now excludes Bill.deleted_at. Deletion releases draft claim,
+  keeps order.bill_id, restore requalifies; paid snapshots and exports remain stable.
+  New browser workflow verifies row removal/restoration after reload.
+- SC09-D01: MySQL zero DATE values returned by PyMySQL as strings crashed bill
+  listing/detail/search and payment detail. Reused display-only legacy_date helper
+  across accounting readers. Stored dates and unrelated fields are never rewritten.
+- New tests characterize partial25.50/exact100/over101/signed adjustment100 with
+  manual flags unchanged. Signed amounts match archived controller; refund business
+  approval remains separate. NaN/Infinity/precision/range errors422 without writes.
+- Owned Docker --finding P2:4/4 InnoDB in6.086s,4/4 MyISAM in5.003s, no skips;
+  guard verifies synthetic typography_runtime_test, container removed. SQLite
+  accounting module + ordinary accounting13 run OK/one MySQL-only skip; neighboring
+  payroll66/66 in53.178s. Final paid XLS content focused3/3 in1.820s.
+- Full Chromium43 passed/one opt-in skip in1.5m, frontend32/32 and build passed.
+  Full backend discovery running; result appended. Reports07–10 updated; all
+  scenarios remain partial, full historical import and prior domain gates open.
+- No remote access/push/deployment, working-database use, original-dump change,
+  schema conversion, historical rewrite or paid reconciliation.
+
+### Phase2 continuation final results
+Full backend1290 run in580.192s, OK339 opt-in skips with warnings as errors. Final Docker4/4 per engine (InnoDB6.110s/MyISAM5.199s) includes final paid-XLS assertion added after discovery began; focused3/3 also passed. Browser43/1 opt-in skip; frontend32/build passed. Both new defects locally verified; reports07–10 appended and archived. No remote changes, working-data access or full Phase2 acceptance claim.

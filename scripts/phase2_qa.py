@@ -23,8 +23,8 @@ SCENARIOS = {
     '04': ('Two-sided polygraphic multi-pass job', ['test_blank_calculation', 'test_calculation_matrix', 'test_order_calculation', 'test_economy_components']),
     '05': ('Wide-format order', ['test_calculation_currency', 'test_phase2_workflows.WideScenarioTests']),
     '06': ('Price history and currency change', ['test_price_records', 'test_work_pricing', 'test_phase2_workflows.PriceScenarioTests']),
-    '07': ('Bills, partial payments and order linkage', ['test_accounting_bills', 'test_accounting_payments', 'test_order_bill_integration', 'test_payment_requisites', 'test_spreadsheet_print', 'test_review_accounting_deletion']),
-    '08': ('Payroll eligibility, snapshots and duplicates', ['test_payroll_claims', 'test_payroll_deductions', 'test_payroll', 'test_review_s10_authorization']),
+    '07': ('Bills, partial payments and order linkage', ['test_accounting_bills', 'test_accounting_payments', 'test_order_bill_integration', 'test_payment_requisites', 'test_spreadsheet_print', 'test_review_accounting_deletion', 'test_phase2_accounting.Phase2AccountingTests']),
+    '08': ('Payroll eligibility, snapshots and duplicates', ['test_payroll_claims', 'test_payroll_deductions', 'test_payroll', 'test_review_s10_authorization', 'test_phase2_accounting.Phase2AccountingTests']),
     '09': ('Historical records and orphans', ['test_orphan_preservation', 'test_calculation_snapshot', 'test_php_serialization', 'test_historical_audit', 'test_validate_import']),
     '10': ('Destructive lifecycle and recovery', ['test_review_order_authorization', 'test_review_printer_authorization', 'test_review_afterprint_authorization', 'test_review_compile_authorization', 'test_calculation_atomicity']),
 }

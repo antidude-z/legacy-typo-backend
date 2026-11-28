@@ -95,7 +95,7 @@ def register_payroll_routes(app, current_user):
         existing = {item.order_id: item for item in db.scalars(select(PayrollOrder).where(PayrollOrder.payroll_id == row.id)).all()}
         claimed_elsewhere = select(PayrollOrder.id).where(
             PayrollOrder.order_id == Order.id, PayrollOrder.payroll_id != row.id).exists()
-        eligible = db.scalars(select(Order).join(Bill, Bill.id == Order.bill_id).where(Order.user_id == row.user_id, Order.deleted_at.is_(None), Bill.paid.is_(True), Bill.closed.is_(True), Bill.filed.is_(True), ~claimed_elsewhere)).all()
+        eligible = db.scalars(select(Order).join(Bill, Bill.id == Order.bill_id).where(Order.user_id == row.user_id, Order.deleted_at.is_(None), Bill.deleted_at.is_(None), Bill.paid.is_(True), Bill.closed.is_(True), Bill.filed.is_(True), ~claimed_elsewhere)).all()
         eligible_ids = set()
         for order in eligible:
             if not order.bill: continue
