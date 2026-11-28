@@ -5,7 +5,7 @@ import json
 import re
 import hashlib
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, func, or_, select, text
 from sqlalchemy.orm import Session, joinedload
 from .php_serialization import dumps as php_dumps, loads as php_loads
 from .blank_afterprints import decode_parameters, serialize_afterprint
@@ -649,7 +649,36 @@ def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date 
     return {"result": total, "pl_count": count, "status": "missing_prices" if missing else "calculated", "details": {"title": process.title, "stages": stages}}
 
 
-def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RUB", printing_override: int | None = None) -> dict:
+def require_transactional_calculation_storage(db: Session, tables: tuple[str, ...]) -> None:
+    """Never claim multi-row rollback on imported non-transactional MySQL tables."""
+    if db.get_bind().dialect.name == 'sqlite':
+        return
+    if db.get_bind().dialect.name in {'mysql', 'mariadb'}:
+        engines = dict(db.execute(text(
+            'SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()'
+        )).all())
+        if all(str(engines.get(table, '')).lower() == 'innodb' for table in tables):
+            return
+    raise ValueError('transactional_calculation_storage_required: persisted recalculation requires SQLite or InnoDB; no costs changed')
+
+
+def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RUB", printing_override: int | None = None, *, persist: bool = True) -> dict:
+    """Calculate without writes in preview mode; otherwise commit one blank cost."""
+    try:
+        with db.no_autoflush:
+            result = _calculate_blank(db, blank, order, currency, printing_override)
+        if persist:
+            require_transactional_calculation_storage(db, ('blanks',))
+            blank.cost = result['result']
+            db.commit()
+        return result
+    except Exception:
+        if persist:
+            db.rollback()
+        raise
+
+
+def _calculate_blank(db: Session, blank: Blank, order: Order, currency: str, printing_override: int | None) -> dict:
     # Stored paper/material prices and persisted costs have no currency column:
     # they are RUB snapshots. Reject alternate output units before any writes.
     if currency != "RUB":
@@ -781,9 +810,7 @@ def calculate_blank(db: Session, blank: Blank, order: Order, currency: str = "RU
                                    "price": str(image_price["amount"]), "cost": str(image_cost)}
         if not image_price["found"]:
             missing.append("imagesetter")
-    blank.cost = total
     details["components"] = {key: str(value) for key, value in components.items()}
-    db.commit()
     return {"result": total, **components, "status": "missing_prices" if missing else "calculated", "missing": sorted(set(missing)), "details": details}
 
 
@@ -900,7 +927,25 @@ def calculate_other_work(db: Session, order_id: int, currency: str = "RUB") -> d
     return {"result": total, "details": details, "missing": missing}
 
 
-def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
+def calculate_order(db: Session, order: Order, currency: str = "RUB", *, persist: bool = True) -> dict:
+    """Compute every component first, then persist all costs/snapshot atomically."""
+    try:
+        with db.no_autoflush:
+            result, snapshot, blanks = _calculate_order(db, order, currency)
+        if persist:
+            require_transactional_calculation_storage(db, ('orders', 'blanks'))
+            for blank in blanks:
+                blank.cost = Decimal(result['blanks'][blank.id]['cost'])
+            order.calc_details = snapshot
+            db.commit()
+        return result
+    except Exception:
+        if persist:
+            db.rollback()
+        raise
+
+
+def _calculate_order(db: Session, order: Order, currency: str) -> tuple:
     """Aggregate order components using the legacy markup rules."""
     # Includes RUB negotiated totals as well as RUB blank-price snapshots. Even
     # an empty/work-only order must obey the persisted calculation contract.
@@ -927,8 +972,9 @@ def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
     component_totals["other_works"] = other_work["result"]
     work_details["other_works"] = other_work["details"]
     missing.extend(other_work["missing"])
-    for blank in db.scalars(select(Blank).where(Blank.order_id == order.id, Blank.deleted_at.is_(None))).all():
-        calculation = calculate_blank(db, blank, order, currency, compilation["printing"])
+    blanks = db.scalars(select(Blank).where(Blank.order_id == order.id, Blank.deleted_at.is_(None)).order_by(Blank.id)).all()
+    for blank in blanks:
+        calculation = calculate_blank(db, blank, order, currency, compilation["printing"], persist=False)
         blank_details[blank.id] = {"cost": str(calculation["result"]), "status": calculation["status"], "details": calculation["details"]}
         for key in ("paper", "imagesetter", "print", "afterprint"):
             component_totals[key] += calculation.get(key, Decimal("0"))
@@ -976,7 +1022,6 @@ def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
         "work_details": work_details,
     }
     # Preserve the legacy top-level detail keys consumed by report templates.
-    db.flush()
     persisted_details = {
         "_snapshot_version": VERSION,
         "_snapshot_schema": SCHEMA,
@@ -991,6 +1036,4 @@ def calculate_order(db: Session, order: Order, currency: str = "RUB") -> dict:
         "blanks": {identity: {"details": row["details"], "cost": Decimal(row["cost"])} for identity, row in blank_details.items()},
         "markups": {key: {"active": int(row["active"]), "markup": Decimal(row["markup"]), "base": Decimal(row["base"]), "total": Decimal(row["total"])} for key, row in markup_details.items()},
     }
-    order.calc_details = php_dumps(persisted_details)
-    db.commit()
-    return result
+    return result, php_dumps(persisted_details), blanks

@@ -87,7 +87,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F18 | fixed | Central order/blank value and reference validation, deleted-parent/read scope, historical-orphan preservation, and copy/alias coverage implemented. Focused real-session regressions pass locally; deployment and Phase 2 remain pending. |
 | F19 | fixed | Legacy order child bookmarks and hashes map to the current editor tabs with safe same-origin navigation; unsupported paths remain explicit placeholders. Frontend/browser validation passes locally; deployment and Phase 2 remain pending. |
 | F20 | fixed | Local-only: wide-printer helper forwards target currency; persisted order/blank calculations explicitly reject non-RUB units before writes. Known-rate, snapshot-preservation and repeatability regressions pass; see appended evidence. |
-| F21 | unstarted | Atomic calculation persistence. |
+| F21 | fixed | Local-only: side-effect-free calculation/serialization followed by one service commit, rollback on failure, explicit preview mode and fail-closed MyISAM persistence. SQLite/InnoDB rollback and MyISAM no-write regressions pass; storage-engine rollout gate remains documented. |
 
 ## F10 payroll deductions — 2026-11-27 (local only)
 
@@ -1841,3 +1841,82 @@ No restore rehearsal. Publication and independent verification follow.
 - Evidence: workspace f20-backend.err / f20-backend.txt. No new browser or MySQL
   run was required for this helper/storage-contract change; those environment
   acceptance gates and Phase 2 remain pending. F21 is still unstarted.
+
+## F21 whole-order calculation persistence — 2026-11-28 (local only)
+
+- Re-read F21, legacy Blank::calc save behavior, migrated calculation services,
+  HTTP callers, schema/session configuration, snapshot/freshness/report consumers,
+  existing tests and the guarded Docker MySQL harness. Confirmed each blank
+  committed before the order snapshot was serialized; a later exception could
+  permanently leave changed blank costs alongside an old order snapshot.
+- Split numerical calculation from persistence. Whole-order calculation now
+  computes all blanks in deterministic ID order, builds the aggregate and fully
+  serializes its snapshot without assigning/flushing costs. Only after successful
+  computation does the service assign all blank costs and the snapshot and perform
+  one commit. Any calculation/serialization/flush exception rolls back the service
+  transaction. Standalone blank recalculation owns one commit; nested blank calls
+  are explicit persist=False previews and never commit the caller's transaction.
+- Both public helpers support persist=False read-only previews: no calculated ORM
+  assignments, flush or commit. Existing HTTP recalculation uses the persisted
+  service default, retaining its authorization/preflight/422 contract. Numerical
+  formulas, RUB contract, historical read bytes and negotiated totals are unchanged.
+- MyISAM cannot provide rollback/crash atomicity. Added a fail-closed storage gate:
+  SQLite is supported; MySQL affected orders/blanks tables must be InnoDB before
+  persisted recalculation. Unsupported/mixed storage returns the existing HTTP 422
+  diagnostic with transactional_calculation_storage_required before assigning
+  calculated values. Read-only preview/historical reads remain possible. No schema
+  conversion or historical rewrite was performed. README documents the operational
+  engine inventory/backup/approval/migration gate and session ownership contract.
+- Permanent real-session fixtures cover a second-blank injected failure, genuinely
+  malformed historical finishing parameters on the second blank, serialization
+  failure, a database-write failure after the first UPDATE executed, one-commit
+  success, preview without pending changes, HTTP failure/engine checks and unchanged
+  costs/snapshot/sale total even if a caller commits after a calculation exception.
+- Focused calculation/currency/matrix suite: **37/37 passed in 3.112s**. Full
+  atomicity/API module (including inherited authorization cases): **32/32 passed
+  in 25.815s**. An initial write-failure test incorrectly assumed ORM table flush
+  ordering; it now injects failure on the second UPDATE and verifies rollback of
+  the already-executed first UPDATE, regardless of table order.
+- Extended owned disposable Docker harness with --finding F21. Final identical-code
+  run: **20/20 InnoDB in 30.770s**, **19 passed / one rollback-only skip on MyISAM
+  in 30.417s**. MyISAM tests assert no-write persistence denial, not fake rollback.
+  Tmpfs container removed. Logs: f21-mysql-final.txt / f21-mysql-final.err.
+- Frontend **32/32** and production build passed (162 modules). Browser F06/F11/F16
+  run initially passed four workflows and exposed an old F16 hashless-URL assertion
+  after F19 hash synchronization. Updated only that assertion to preserve the
+  actual current #blanks URL on failed order deletion; final browser result below.
+- Full backend discovery started before the final historical-parameter test was
+  added; final focused and MySQL runs include it. Final discovery/browser results
+  appended below. These tests are Phase 1 evidence, not Phase 2 scenarios.
+- Limits: transaction atomicity is not serialization against concurrent catalog or
+  input writers, and the frontend save/recalculate two-request sequence remains
+  separate. Nontransactional legacy tables require operator-approved conversion
+  before persisted recalculation; no crash recovery or unrelated MyISAM mutation
+  atomicity is claimed. No VM access, push, deployment, working-database access,
+  schema migration, historical rewrite or scenario execution occurred.
+
+### F21 final validation
+
+- Fresh full backend discovery: **1213 tests in 518.884s, OK, 333 opt-in skips**,
+  warnings treated as errors. This run includes the final F21 tests and the
+  inherited suite; it is not a count of distinct acceptance scenarios.
+- Final F21 Docker result remains **20/20 InnoDB passed** and **19 passed with
+  one rollback-only skip on MyISAM**. Final Chromium result remains **5/5**.
+  The intentionally failed attempt to address a nonexistent snapshot test name
+  was not counted; the corrected snapshot test passed **1/1**.
+- No backend/frontend process, QA container or browser service remains running.
+  Both repositories were staged with clean diff checks; only the backend F21
+  commit and the related frontend F19-compatible assertion are pending commit.
+
+### F21 final validation (local)
+
+- Final Chromium F06/F11/F16 rerun: **5/5 passed in 11.0s**. The initial run's
+  stale hashless assertion is superseded by this pass. No frontend runtime change.
+- Freshness/snapshot/report/work-price focused checks: **14/14 in 1.657s**;
+  F11 real-session API/PDF/historical-adapter acceptance: **1/1 in 0.801s**.
+  One attempt named a nonexistent F11 test and was corrected; not counted as pass.
+- Initial full discovery did not produce a summary and was explicitly stopped
+  after process inspection confirmed it still existed. A fresh full discovery is
+  running in f21-backend-final.txt / f21-backend-final.err; outcome appended next.
+- Disposable browser services are stopped; Docker harness removed owned containers.
+  Python compilation and both diff checks pass. Phase 2 remains deferred.

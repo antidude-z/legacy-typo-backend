@@ -68,6 +68,31 @@ values remain naive UTC through `app.clock.utc_now`, not local time. CLI audit
 and import engines are explicitly disposed. `requirements.txt` is a generated
 runtime-only export; Docker continues to install the frozen `uv.lock`.
 
+### Calculation persistence and storage engines
+
+`calculate_order` computes all components and serializes the complete snapshot
+before assigning any blank costs. A single service-level commit persists all
+blank costs and the order snapshot; calculation, serialization or flush failures
+roll back that transaction. `calculate_blank` commits only its standalone result,
+never when called by whole-order calculation. Both services accept `persist=False`
+for a read-only preview (no assignments, flush or commit). Persisted calls own
+their session transaction: invoke them after saving inputs, not alongside unrelated
+pending edits. This does not make the frontend save/recalculate two-request
+sequence transactional or serialize concurrent catalog/input edits.
+
+Persistence requires SQLite or **InnoDB** for the affected `orders`/`blanks`
+tables. Imported MyISAM or mixed-engine calculation storage is explicitly rejected
+with `transactional_calculation_storage_required` (HTTP 422), before calculated
+values are assigned. MyISAM cannot roll back a partial multi-table write or crash;
+one SQLAlchemy commit does not change that. Read-only previews and existing stored
+snapshots remain available. No automatic engine conversion or historical rewrite
+is performed: inventory, backup, approve and migrate affected tables separately
+before enabling persisted recalculation on an older MyISAM deployment. Direct
+DBA writes/DDL and crash recovery remain operational responsibilities.
+
+Run `python -m scripts.s04_mysql_qa --finding F21` for guarded disposable Docker
+InnoDB/MyISAM regression checks; never point mutation tests at a working database.
+
 ## Production security
 
 Set `APP_ENV=production`, a random `SESSION_SECRET` (32+ characters),
