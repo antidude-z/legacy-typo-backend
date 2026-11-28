@@ -85,7 +85,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F16 | fixed | Blank/order mutation failures now retain input and surface HTTP/network diagnostics; submit/delete/restore/copy operations are guarded and confirmed. Existing permission-scoped trash listing/recovery is covered by real-session and browser regressions. Local focused/browser validation passed; deployment and Phase 2 remain pending. |
 | F17 | fixed | Positive imposition/processing divisors are enforced at reference and order boundaries; malformed historical factors return diagnostic 422 responses without writes, and calculator helpers no longer silently clamp zero afterprint/printer divisors. Focused validation passed locally; deployment and Phase 2 remain pending. |
 | F18 | fixed | Central order/blank value and reference validation, deleted-parent/read scope, historical-orphan preservation, and copy/alias coverage implemented. Focused real-session regressions pass locally; deployment and Phase 2 remain pending. |
-| F19 | unstarted | Nested routes and hash destinations. |
+| F19 | fixed | Legacy order child bookmarks and hashes map to the current editor tabs with safe same-origin navigation; unsupported paths remain explicit placeholders. Frontend/browser validation passes locally; deployment and Phase 2 remain pending. |
 | F20 | unstarted | Wide-printer currency propagation. |
 | F21 | unstarted | Atomic calculation persistence. |
 
@@ -1760,3 +1760,34 @@ No restore rehearsal. Publication and independent verification follow.
   responses and preserve invalid input. No deployment, push, schema migration,
   working-database access, historical rewrite, Docker QA or Phase 2 scenario
   execution was performed. F19 remains the next unresolved functional blocker.
+
+## F19 nested order routes and hash destinations — 2026-11-28 (local only)
+
+- Re-read the legacy order/blank/operation route declarations, current Svelte
+  route dispatch, OrderDetail tab state, safe destination helper, order/list/bill
+  return links and existing browser/route tests. Confirmed the migrated app only
+  recognized `/orders/<id>` and `/orders/<id>/copy`; legacy bookmarks such as
+  `/orders/<id>/blanks/create`, `/prepresses/<id>/edit`, `/compiles` and hash
+  destinations opened the migration placeholder or always reset to the total tab.
+- Added pure `orderRoute`/`hashTab` parsing in navigation.js. Supported legacy
+  order edit, blank, prepress, redaction, compilation and other-work paths map to
+  the existing OrderDetail tabs. Blank edit bookmarks also select the existing
+  blank editor when the child is present. Copy remains a separate supported route;
+  unknown child shapes remain an explicit unsupported placeholder rather than
+  being guessed into the wrong workflow.
+- OrderDetail now accepts the mapped initial tab/blank, reads supported hashes,
+  listens for hash changes, and updates the URL hash when users switch tabs using
+  `history.replaceState` without a page reload. Existing same-origin destination
+  validation remains unchanged, so legacy return links cannot become open redirects.
+- Added route-parser unit tests for all supported child families, copy/unknown
+  rejection and hash fallback. Added a disposable local Chromium workflow that
+  creates an order, opens legacy edit/create/show bookmarks directly, verifies the
+  correct tabs and placeholder absence, and checks hash round-tripping.
+- Frontend unit suite: **32/32 passed**. Production build: **passed**, Vite
+  transformed 162 modules. F19 browser workflow: **1/1 passed in 2.9s**.
+  Frontend diff checks are clean. The first test run exposed only an accidental
+  test-import edit during patching; it was restored before the passing run.
+- Disposable local Uvicorn/Vite services were stopped. No backend source change,
+  deployment, push, schema migration, working-database access, or Phase 2
+  scenario execution was performed. F20 remains the next unresolved functional
+  blocker.
