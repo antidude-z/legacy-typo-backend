@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from app.models import Blank, Material, Order, Paper, Price, Rate
+from app.models import Afterprint, AfterprintStage, Blank, BlankAfterprint, Material, Order, Paper, Price, Rate
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 
@@ -70,6 +70,28 @@ class BlankPriceSnapshotTests(EmployeeAuthorizationReviewTests):
             response = self.create(**values)
             self.assertEqual(response.status_code, 422, (values,response.text))
             self.assertIsNone(self.db.scalar(select(Blank)))
+
+    def test_recalculate_malformed_historical_inputs_returns_422_without_writes(self):
+        response = self.create()
+        self.assertEqual(response.status_code, 200, response.text)
+        blank = self.db.get(Blank, response.json()['id'])
+        blank.details_per_sheet = 0
+        blank.pages_per_sheet = 0
+        blank.cost = Decimal('17.50')
+        self.db.add_all([
+            Afterprint(id=1, title='Malformed finish'),
+            AfterprintStage(id=1, afterprint_id=1, title='Bad divisor', together=0),
+            BlankAfterprint(blank_id=blank.id, afterprint_id=1, active=True, parameters='not serialized'),
+        ])
+        order = self.db.get(Order, 10)
+        order.calc_details = 'historical bytes'
+        self.db.commit()
+        response = self.client.post('/api/orders/10/recalculate', headers=self.headers)
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertEqual(response.json()['error'], 'invalid_calculation_input')
+        self.db.expire_all()
+        self.assertEqual(self.db.get(Blank, blank.id).cost, Decimal('17.50'))
+        self.assertEqual(self.db.get(Order, 10).calc_details, 'historical bytes')
 
     def test_wide_material_snapshot_and_replacement_override(self):
         response = self.client.post('/api/orders/11/blanks', headers=self.headers,

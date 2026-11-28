@@ -445,10 +445,12 @@ def calculate_printer(db: Session, printer_id: int, printing: int, colors_front:
     passes = [("front", colors_front), ("back", colors_back)] if separate else [("front_back", max(colors_front, colors_back))]
     for side, colors in passes:
         for stage in stages:
+            if int(stage.together or 0) < 1:
+                raise ValueError(f"Printer stage {stage.id} has zero together factor")
             stage_colors = max(stage.colors, 1)
             repeats = (colors + stage_colors - 1) // stage_colors if separate else 1
             pl_count += stage.waste * repeats
-            together = max(stage.together, 1)
+            together = stage.together
             payment_count = ((pl_count + together - 1) // together) * repeats
             price = resolve_price(db, "App\\PrinterProcessStage", stage.id, payment_count, order_date, currency)
             cost = price["amount"] * payment_count
@@ -473,7 +475,9 @@ def calculate_afterprint(db: Session, blank: Blank, start_pl_count: int, afterpr
     non_fitting_payment_count = Decimal("0")
     missing_price = False
     for stage in stages:
-        together = max(stage.together, 1)
+        if int(stage.together or 0) < 1:
+            raise ValueError(f"Afterprint stage {stage.id} has zero together factor")
+        together = stage.together
         payment_count = ceil(Decimal(pl_count) / together) * Decimal(str(count_on_pl))
         pl_count += stage.waste * payment_count
         price = resolve_price(db, "App\\AfterprintStage", stage.id, payment_count, order_date, currency)
@@ -509,6 +513,38 @@ def afterprint_count(parameters: str | None) -> Decimal:
     return result
 
 
+def calculation_input_errors(db: Session, order: Order) -> list[str]:
+    """Diagnose malformed current inputs before any calculator writes costs."""
+    errors = []
+    if int(order.printing or 0) <= 0:
+        errors.append("order.printing must be positive")
+    for blank in db.scalars(select(Blank).where(Blank.order_id == order.id, Blank.deleted_at.is_(None))).all():
+        if order.order_type in {"book", "poly"} and not (int(blank.details_per_sheet or 0) or int(blank.pages_per_sheet or 0)):
+            errors.append(f"blank:{blank.id}.imposition must be positive")
+        if blank.printer_id:
+            stage_query = select(PrinterProcessStage).join(PrinterProcess, PrinterProcess.id == PrinterProcessStage.printer_process_id).where(
+                PrinterProcessStage.deleted_at.is_(None), PrinterProcess.printer_id == blank.printer_id)
+            if blank.printer_process_id:
+                stage_query = stage_query.where(PrinterProcessStage.printer_process_id == blank.printer_process_id)
+            stages = db.scalars(stage_query).all()
+            for stage in stages:
+                if int(stage.together or 0) < 1:
+                    errors.append(f"printer_stage:{stage.id}.together must be positive")
+        for assignment in db.scalars(select(BlankAfterprint).where(BlankAfterprint.blank_id == blank.id, BlankAfterprint.active.is_(True), BlankAfterprint.deleted_at.is_(None))).all():
+            try:
+                afterprint_count(assignment.parameters)
+            except (ValueError, ArithmeticError, TypeError, InvalidOperation):
+                errors.append(f"blank_afterprint:{assignment.id}.parameters are invalid")
+            for stage in db.scalars(select(AfterprintStage).where(AfterprintStage.afterprint_id == assignment.afterprint_id, AfterprintStage.deleted_at.is_(None))).all():
+                if int(stage.together or 0) < 1:
+                    errors.append(f"afterprint_stage:{stage.id}.together must be positive")
+    for row in db.scalars(select(OrderCompile).where(OrderCompile.order_id == order.id, OrderCompile.deleted_at.is_(None))).all():
+        for stage in db.scalars(select(CompileStage).where(CompileStage.compile_id == row.compile_id, CompileStage.deleted_at.is_(None))).all():
+            if int(stage.together or 0) < 1:
+                errors.append(f"compile_stage:{stage.id}.together must be positive")
+    return errors
+
+
 def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date | None) -> dict:
     process = db.scalar(select(PrinterProcess).where(
         PrinterProcess.id == blank.printer_process_id,
@@ -522,8 +558,10 @@ def calculate_wide_printer(db: Session, blank: Blank, count: int, on_date: date 
         PrinterProcessStage.printer_process_id == process.id,
         PrinterProcessStage.deleted_at.is_(None),
     ).order_by(PrinterProcessStage.weight.desc())).all():
+        if int(stage.together or 0) < 1:
+            raise ValueError(f"Wide printer stage {stage.id} has zero together factor")
         count += stage.waste
-        payment_count = ceil(Decimal(count) * Decimal(blank.width or 0) * Decimal(blank.height or 0) / (stage.together or 1))
+        payment_count = ceil(Decimal(count) * Decimal(blank.width or 0) * Decimal(blank.height or 0) / stage.together)
         price = resolve_price(db, "App\\PrinterProcessStage", stage.id, payment_count, on_date)
         cost = price["amount"] * payment_count
         total += cost

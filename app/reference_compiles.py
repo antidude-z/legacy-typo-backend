@@ -49,6 +49,8 @@ def stage_values(payload):
         values[field] = integer(payload.get(field, 0))
         if values[field] < 0:
             raise ValueError("Значения не могут быть отрицательными.")
+    if values["together"] < 1:
+        raise ValueError("Делитель «В обработке» должен быть положительным числом.")
     if payload.get("fitting", False) not in (True, False, 0, 1, "0", "1"):
         raise ValueError("Некорректное значение приладки.")
     values["fitting"] = payload.get("fitting", False) in (True, 1, "1")

@@ -10,7 +10,7 @@ from app.models import (
     Afterprint, AfterprintStage, AfterprintStageMaterial, Blank, BlankAfterprint, BlankImagesetter,
     Material, Order, Paper, PaperFormat, PaperType, Price, Printer, PrinterField, PrinterProcess, PrinterProcessStage, Service,
 )
-from app.orders import afterprint_count, calculate_blank, normalize_blank_production
+from app.orders import afterprint_count, calculate_blank, calculation_input_errors, normalize_blank_production
 
 
 class BlankCalculationTests(unittest.TestCase):
@@ -83,6 +83,16 @@ class BlankCalculationTests(unittest.TestCase):
         self.assertEqual(result["imagesetter"], 20)
         self.assertEqual(result["result"], 600)
 
+    def test_zero_afterprint_factor_is_not_clamped(self):
+        self.db.add_all([
+            Afterprint(id=2, title="Bad finish"),
+            AfterprintStage(id=2, afterprint_id=2, title="Bad stage", together=0),
+            BlankAfterprint(blank_id=1, afterprint_id=2, active=True, parameters='1'),
+        ])
+        self.db.commit()
+        with self.assertRaisesRegex(ValueError, "zero together"):
+            calculate_blank(self.db, self.blank, self.order)
+
     def test_wide_uses_area_and_stored_material_price(self):
         self.db.add_all([
             Material(id=1, title="Vinyl"), Printer(id=1, title="Wide"),
@@ -140,6 +150,18 @@ class BlankCalculationTests(unittest.TestCase):
         wide = normalize_blank_production({"width": "2", "height": "1.5"}, "wide")
         self.assertEqual(wide["details_per_sheet"], 0)
         self.assertEqual(wide["pages_per_sheet"], 0)
+
+    def test_calculation_diagnostics_reject_zero_imposition_and_malformed_factor(self):
+        self.blank.details_per_sheet = 0
+        self.blank.pages_per_sheet = 0
+        self.db.add(Afterprint(id=3, title="Bad finish"))
+        self.db.add(AfterprintStage(id=3, afterprint_id=3, title="Bad stage", together=0))
+        self.db.add(BlankAfterprint(blank_id=1, afterprint_id=3, active=True, parameters='not serialized'))
+        self.db.commit()
+        errors = calculation_input_errors(self.db, self.order)
+        self.assertIn("blank:1.imposition must be positive", errors)
+        self.assertIn("blank_afterprint:1.parameters are invalid", errors)
+        self.assertIn("afterprint_stage:3.together must be positive", errors)
 
     def test_blank_metadata_contains_dependent_reference_data(self):
         from app.orders import blank_metadata

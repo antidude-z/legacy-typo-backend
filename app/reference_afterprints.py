@@ -32,6 +32,8 @@ def stage_values(payload):
         values[field] = integer(payload.get(field, 0))
         if values[field] < 0:
             raise ValueError("Значения не могут быть отрицательными.")
+    if values["together"] < 1:
+        raise ValueError("Делитель «В обработке» должен быть положительным числом.")
     maximum = payload.get("max_paper_weight")
     values["max_paper_weight"] = integer(maximum) if maximum not in (None, "", 0, "0") else None
     if values["max_paper_weight"] is not None and values["max_paper_weight"] <= values["min_paper_weight"]:

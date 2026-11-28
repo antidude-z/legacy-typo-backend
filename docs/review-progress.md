@@ -83,7 +83,7 @@ checkouts are clean. This is Phase 1 evidence, not Phase 2 scenario acceptance.
 | F14 | fixed | Local controlled recipient/payer requisites, settings UI and XLS content implemented; real-session/workbook and browser acceptance pass. Current banking data and accounting/print approval remain operator-owned rollout gates; see F14 evidence below. |
 | F15 | fixed | Shared BIFF8 print metadata for economy/wide/design/payment, saved A3/A4 and orientation, width-fit scaling, print areas and repeat rows; false XLSX capability removed. Serialized-metadata, focused and browser regressions pass; staff office-software/physical print approval remains pending. |
 | F16 | fixed | Blank/order mutation failures now retain input and surface HTTP/network diagnostics; submit/delete/restore/copy operations are guarded and confirmed. Existing permission-scoped trash listing/recovery is covered by real-session and browser regressions. Local focused/browser validation passed; deployment and Phase 2 remain pending. |
-| F17 | unstarted | Imposition/divisor validation. |
+| F17 | fixed | Positive imposition/processing divisors are enforced at reference and order boundaries; malformed historical factors return diagnostic 422 responses without writes, and calculator helpers no longer silently clamp zero afterprint/printer divisors. Focused validation passed locally; deployment and Phase 2 remain pending. |
 | F18 | unstarted | Mutation validation and trash scope. |
 | F19 | unstarted | Nested routes and hash destinations. |
 | F20 | unstarted | Wide-printer currency propagation. |
@@ -1685,3 +1685,42 @@ No restore rehearsal. Publication and independent verification follow.
 - Local QA services were stopped after validation. No deployment, push, schema
   migration, working-database access, historical rewrite or Phase 2 scenario
   execution was performed. F17 remains the next unresolved functional blocker.
+
+## F17 calculation divisor validation — 2026-11-28 (local only)
+
+- Reproduced the review cases in disposable SQLite fixtures: an order blank with
+  both `details_per_sheet` and `pages_per_sheet` zero produced empty calculation
+  steps and could later fail through incomplete consumers; compilation stages
+  accepted `together=0`; afterprint/printer helpers used `max(..., 1)` and could
+  silently turn malformed divisors into valid-looking costs. Historical malformed
+  afterprint parameter bytes also raised during calculation.
+- Reference creation/update boundaries now reject non-positive `together` factors
+  for compilation stages and afterprint stages. Printer-process stage creation and
+  update use the same positive-divisor rule. Existing imported rows are not
+  rewritten; they are diagnosed at calculation time.
+- Added a read-only `calculation_input_errors` preflight before order or blank
+  recalculation. It checks positive order printing, required book/poly imposition,
+  printer/afterprint/compilation stage divisors and active afterprint parameter
+  decoding. Invalid current or historical data returns HTTP 422 with a stable
+  `invalid_calculation_input` code and field diagnostics before calculator writes.
+  The route catches remaining value/arithmetic/key/decimal failures and rolls back
+  the session, preserving prior blank costs and order snapshot bytes.
+- Removed silent zero-divisor clamping from afterprint and wide-printer helpers;
+  direct calculation now raises an explicit `ValueError`, while HTTP callers
+  convert it to the diagnostic 422 contract. Normal valid calculations and legacy
+  zero waste remain unchanged. The general printer color fallback is intentionally
+  retained because it is a capacity default, not the divisor under review.
+- Permanent regressions cover zero compilation/afterprint/printer stage factors,
+  zero imposition, malformed PHP/JSON afterprint bytes, direct helper failures,
+  route-level 422 responses and unchanged cost/snapshot persistence. No historical
+  record is auto-repaired or recalculated by a read.
+- F17 focused reference/calculation suite: **23/23 passed**; earlier expanded
+  F17-focused run before the final direct-helper assertion: **34/34 passed**.
+  Additional blank price/API suite: **31/31 passed**; order calculation suite:
+  **12/12 passed**. Python compilation and backend diff checks pass. A combined
+  long command hit the shell's 30-second capture timeout and was split; no test
+  failure was reported by that timeout.
+- No frontend source change was needed: existing order/blank save flows already
+  render backend `message` values and retain the form on 422. No deployment,
+  push, schema migration, working-database access, Docker QA or Phase 2 scenario
+  execution was performed. F18 remains the next unresolved functional blocker.

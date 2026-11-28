@@ -23,7 +23,7 @@ from .config import APP_URL, DATABASE_MODE, DATABASE_URL, LOGIN_RATE_LIMIT, LOGI
 from .db import Base, engine, get_db
 from .models import Action, Afterprint, AfterprintStage, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, Material, Option, OtherWork, Paper, PaperFormat, Prepress, Price, Printer, PrinterProcess, PrinterProcessStage, Redaction, Service, User, Order, OrderCompile, OrderMarkup, OrderOtherWork, OrderPrepress, OrderRedaction, PasswordReset
 from .navigation import build_navigation
-from .orders import _decimal, normalize_blank_price, normalize_blank_production, serialize_blank, blank_metadata, calculate_afterprint, calculate_blank, calculate_order, calculate_printer, create_order, list_metadata, orders_query, resolve_price, serialize_history, serialize_order, serialize_order_detail
+from .orders import _decimal, normalize_blank_price, normalize_blank_production, serialize_blank, blank_metadata, calculate_afterprint, calculate_blank, calculate_order, calculate_printer, calculation_input_errors, create_order, list_metadata, orders_query, resolve_price, serialize_history, serialize_order, serialize_order_detail
 from .payroll import register_payroll_routes
 from .csrf import CSRF_COOKIE, CSRFMiddleware, token_for_session
 from .bootstrap import initialize_database
@@ -915,7 +915,15 @@ def order_recalculate(order_id: int, request: Request, db: Session = Depends(get
     order = db.get(Order, order_id)
     if order is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
-    return calculate_order(db, order, "RUB")
+    errors = calculation_input_errors(db, order)
+    if errors:
+        db.rollback()
+        return JSONResponse({"error": "invalid_calculation_input", "message": "Расчет невозможен: исправьте производственные параметры.", "fields": errors}, status_code=422)
+    try:
+        return calculate_order(db, order, "RUB")
+    except (ValueError, ArithmeticError, KeyError, InvalidOperation) as error:
+        db.rollback()
+        return JSONResponse({"error": "invalid_calculation_input", "message": "Расчет невозможен: исправьте производственные параметры.", "details": str(error)}, status_code=422)
 
 
 def operation_reference_choices(operation: str, order_type: str, db: Session) -> list[dict]:
@@ -1232,7 +1240,15 @@ def blank_recalculate(order_id: int, blank_id: int, request: Request, db: Sessio
     order = db.get(Order, order_id)
     if order is None:
         return JSONResponse({"error": "not_found"}, status_code=404)
-    calculated = calculate_blank(db, item, order, "RUB")
+    errors = calculation_input_errors(db, order)
+    if errors:
+        db.rollback()
+        return JSONResponse({"error": "invalid_calculation_input", "message": "Расчет невозможен: исправьте производственные параметры.", "fields": errors}, status_code=422)
+    try:
+        calculated = calculate_blank(db, item, order, "RUB")
+    except (ValueError, ArithmeticError, KeyError, InvalidOperation) as error:
+        db.rollback()
+        return JSONResponse({"error": "invalid_calculation_input", "message": "Расчет невозможен: исправьте производственные параметры.", "details": str(error)}, status_code=422)
     calculated["result"] = str(calculated["result"])
     calculated["cost"] = calculated["result"]
     return calculated

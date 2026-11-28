@@ -38,6 +38,7 @@ class AfterprintReferenceTests(unittest.TestCase):
         self.assertIsNone(self.db.get(AfterprintStage, identity).max_paper_weight)
         self.assertEqual(self.client.patch(f'/api/references/afterprints/2/stages/{identity}', json=values).status_code, 404)
         self.assertEqual(self.client.post(base + '/stages', json={**values, 'max_paper_weight':40}).status_code, 422)
+        self.assertEqual(self.client.post(base + '/stages', json={**values, 'title': 'Zero', 'together': 0}).status_code, 422)
 
     def test_material_choices_precision_and_lifecycle_permissions(self):
         base = self.seed()

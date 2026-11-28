@@ -41,6 +41,8 @@ def child_values(kind, payload, db):
         paper_format = db.get(PaperFormat, values["paper_format_id"])
         if not paper_format or paper_format.deleted_at or values["pieces"] < 1:
             raise ValueError("Выберите формат и положительный раскрой")
+    if kind == "stages" and values["together"] < 1:
+        raise ValueError("Делитель «В обработке» должен быть положительным числом")
     return values
 
 

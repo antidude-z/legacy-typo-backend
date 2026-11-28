@@ -61,5 +61,7 @@ class CompileReferenceTests(unittest.TestCase):
     def test_authentication_and_flag_validation(self):
         self.assertEqual(self.client.post('/api/references/compiles', json={'title':'Work', 'fitting':-1}).status_code, 422)
         self.assertEqual(self.client.post('/api/references/compiles', json={'title':'Work', 'fitting':0, 'production_poly':'invalid'}).status_code, 422)
+        identity = self.create()
+        self.assertEqual(self.client.post(f'/api/references/compiles/{identity}/stages', json={'title': 'Zero', 'together': 0, 'waste': 0}).status_code, 422)
         self.auth_mock.return_value = None
         self.assertEqual(self.client.get('/api/references/compiles').status_code, 401)
