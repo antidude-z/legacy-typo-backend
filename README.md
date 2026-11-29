@@ -118,6 +118,38 @@ forwarding is configured. End-to-end HTTPS/SMTP delivery remains operator QA.
 
 ## MySQL migration and recovery runbook
 
+### Local disposable historical qualification (no VM required)
+
+From the actual backend repository (`rework/legacy-typo-backend`):
+
+```powershell
+.\.venv\Scripts\python.exe -W error -m scripts.mysql_local_fullclone_qa `
+  --dump ..\dump_full.sql --confirm RESET-typography_fullclone_test `
+  --output ..\..\qa-local-fullclone-results
+```
+
+Requires local Docker with the `mysql:8.0` image and enough memory for a tmpfs
+database. The output directory must not already exist. The harness creates its
+own container, publishes MySQL on a random loopback-only port, and imports the
+read-only dump using database-restricted credentials. It never discovers Compose
+services or connects to the VM/working database. It removes its container in
+`finally` and compares source SHA-256 before/after. After abrupt termination,
+inspect containers named `typography-local-fullclone-*` before retrying.
+
+`imported.json` and `upgraded.json` contain counts and all-original-column row
+digests for every source table (not source/customer/credential data). Numeric
+representations are normalized only in the digest query to permit lossless type
+widening; zero dates, NULL, snapshots and source text remain distinct. The harness
+checks recorded source counts, first/repeated compatibility upgrades, and repeated
+bootstrap preservation of accounts, exact role grants, prices, orders, money and
+payroll snapshots. Catalog additions are not mistaken for unchanged whole-database
+state. `summary.json`, `tests.json`, and `tests.log` retain outcomes.
+
+Historical MyISAM storage remains MyISAM: HTTP persisted recalculation must return
+422 without changing previous costs/snapshots. This qualifies safe rejection and
+sampled historical reads/documents, **not** approval to enable MyISAM persisted
+calculations, monetary parity for every historical record, or production cutover.
+
 See [docs/mysql-runbook.md](docs/mysql-runbook.md) for the consolidated import,
 upgrade, seeding, validation, clone backup/restore, and operator-controlled rollback
 sequence. Clone recovery tooling refuses working-database credentials and targets.

@@ -7,6 +7,7 @@ from uuid import uuid4
 from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
+import bcrypt
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, func
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.main import app
-from app.models import Bill, Order, OrderStatus, Payer, Role, User, Payment, Payroll, PayrollOrder, Report
+from app.models import Bill, Order, OrderStatus, Payer, Role, User, Payment, Payroll, PayrollOrder, Report, Permission
 from app.orders import legacy_date
 from app.schema import apply_migrations
 from app.mysql_test_guard import validate_test_url
@@ -71,10 +72,15 @@ class MySQLRuntimeTests(unittest.TestCase):
             self.assertIsNotNone(orphan_order)
             for suffix in ('', '/blanks', '/operations', '/history'):
                 self.assertEqual(client.get(f'/api/orders/{orphan_order.id}{suffix}').status_code, 200)
-            orphan_blank = db.scalar(select(Blank).where(Blank.printer_id.is_not(None),
+            orphan_blank = db.scalar(select(Blank).join(Order, Order.id == Blank.order_id).where(Order.deleted_at.is_(None), Blank.printer_id.is_not(None),
                 ~Blank.printer_id.in_(select(text('id')).select_from(text('printers')))).limit(1))
             self.assertIsNotNone(orphan_blank)
             self.assertEqual(client.get(f'/api/orders/{orphan_blank.order_id}/blanks/{orphan_blank.id}').status_code, 200)
+            missing_parent = db.scalar(select(Blank).join(Order, Order.id == Blank.order_id).where(
+                Order.deleted_at.is_not(None)).limit(1))
+            self.assertIsNotNone(missing_parent, 'Require historical deleted-parent control')
+            self.assertEqual(client.get(
+                f'/api/orders/{missing_parent.order_id}/blanks/{missing_parent.id}').status_code, 404)
 
     @contextmanager
     def historical_client(self):
@@ -85,17 +91,35 @@ class MySQLRuntimeTests(unittest.TestCase):
         engine = create_engine(url)
         apply_migrations(engine)
         try:
+            from app.bootstrap import initialize_database
+            initialize_database(engine)
             with Session(engine) as db:
-                actor = db.scalars(select(User).where(User.deleted_at.is_(None))).first()
-                self.assertIsNotNone(actor, 'Historical users are required')
+                role = Role(title='Historical QA ' + uuid4().hex[:12])
+                role.permissions = list(db.scalars(select(Permission)))
+                actor = User(name='Historical QA', surname='Synthetic', phone='', post='',
+                    email=f'{uuid4().hex}@example.test', role=role,
+                    password=bcrypt.hashpw(b'historical-qa-123', bcrypt.gensalt()).decode())
+                db.add(actor); db.commit()
                 def database():
                     yield db
                 previous = app.dependency_overrides.copy()
                 app.dependency_overrides[get_db] = database
+                client = None
                 try:
-                    with patch('app.main.current_user', return_value=actor), patch.object(User, 'has_permission', return_value=True), TestClient(app, raise_server_exceptions=False) as client:
-                        yield db, client
+                    # Never enter global application lifespan on historical QA.
+                    client = TestClient(app, raise_server_exceptions=False)
+                    token = client.get('/api/csrf-token').json()['token']
+                    client.headers['X-CSRF-Token'] = token
+                    logged_in = client.post('/api/auth/login', data={
+                        'email': actor.email, 'password': 'historical-qa-123'}, follow_redirects=False)
+                    self.assertEqual(logged_in.status_code, 303, logged_in.text)
+                    yield db, client
                 finally:
+                    if client is not None:
+                        client.close()
+                    db.rollback()
+                    role.permissions.clear()
+                    db.delete(actor); db.flush(); db.delete(role); db.commit()
                     app.dependency_overrides.clear()
                     app.dependency_overrides.update(previous)
         finally:
@@ -255,31 +279,37 @@ class MySQLRuntimeTests(unittest.TestCase):
         validate_test_url(url, os.getenv('DATABASE_URL'))
         if make_url(url).database != 'typography_fullclone_test':
             self.skipTest('Requires full historical clone')
-        engine = create_engine(url)
-        apply_migrations(engine)
         failures = []
-        with Session(engine) as db:
-            actor = db.scalars(select(User).where(User.deleted_at.is_(None))).first()
-            def database():
-                yield db
-            app.dependency_overrides[get_db] = database
-            try:
-                with patch('app.main.current_user', return_value=actor), patch.object(User, 'has_permission', return_value=True):
-                    client = TestClient(app, raise_server_exceptions=False)
-                    for kind in ('book', 'poly', 'wide', 'souvenir'):
-                        orders = db.scalars(select(Order).where(Order.order_type == kind, Order.deleted_at.is_(None), Order.calc_details.is_not(None)).order_by(Order.id.desc()).limit(3)).all()
-                        for order in orders:
-                            paths = [f'/api/orders/{order.id}', f'/api/orders/{order.id}/blanks', f'/api/orders/{order.id}/operations', f'/api/orders/{order.id}/history']
-                            for report in ('order_transcript', 'order_passport', 'order_economy', 'order_design'):
-                                paths.append(f'/reports/{report}/item/{order.id}')
-                            for path in paths:
-                                response = client.get(path)
-                                if response.status_code not in (200, 403, 422):
-                                    failures.append((path, response.status_code, response.text[:200]))
-                            response = client.post(f'/api/orders/{order.id}/recalculate', json={})
-                            if response.status_code != 200:
-                                failures.append((f'recalculate/{order.id}', response.status_code, response.text[:200]))
-            finally:
-                app.dependency_overrides.clear()
-        engine.dispose()
+        from sqlalchemy import text
+        from app.models import Blank
+        with self.historical_client() as (db, client):
+            storage = dict(db.execute(text('SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()')).all())
+            for kind in ('book', 'poly', 'wide', 'souvenir'):
+                orders = db.scalars(select(Order).where(Order.order_type == kind, Order.deleted_at.is_(None), Order.calc_details.is_not(None)).order_by(Order.id.desc()).limit(3)).all()
+                for order in orders:
+                    paths = [f'/api/orders/{order.id}', f'/api/orders/{order.id}/blanks', f'/api/orders/{order.id}/operations', f'/api/orders/{order.id}/history']
+                    for path in paths:
+                        response = client.get(path)
+                        self.assertEqual(response.status_code, 200, (path, response.text[:200]))
+                    paths = []
+                    for report in ('order_transcript', 'order_passport', 'order_economy', 'order_design'):
+                        paths.append(f'/reports/{report}/item/{order.id}')
+                    for path in paths:
+                        response = client.get(path)
+                        if response.status_code not in (200, 403, 422):
+                            failures.append((path, response.status_code, response.text[:200]))
+                    before = (order.total, order.calc_details,
+                        [(blank.id, blank.cost) for blank in db.scalars(select(Blank).where(Blank.order_id == order.id).order_by(Blank.id))])
+                    response = client.post(f'/api/orders/{order.id}/recalculate')
+                    if any(storage.get(table) != 'InnoDB' for table in ('orders', 'blanks')):
+                        self.assertEqual(response.status_code, 422, response.text[:200])
+                        error = response.json()
+                        self.assertEqual(error['error'], 'invalid_calculation_input')
+                        self.assertTrue('transactional_calculation_storage_required' in error.get('details', '')
+                                        or error.get('fields'), error)
+                        db.expire_all()
+                        self.assertEqual(before, (order.total, order.calc_details,
+                            [(blank.id, blank.cost) for blank in db.scalars(select(Blank).where(Blank.order_id == order.id).order_by(Blank.id))]))
+                    elif response.status_code != 200:
+                        failures.append((f'recalculate/{order.id}', response.status_code, response.text[:200]))
         self.assertEqual(failures, [], failures)

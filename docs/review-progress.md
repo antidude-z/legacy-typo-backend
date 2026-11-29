@@ -2022,3 +2022,44 @@ NOT RUN. SC06 tie policy and operational/print/banking gates remain open.
 schema conversion or historical rewrite performed; Docker fixture containers removed.
 
 Final full backend regression:1299 tests in579.773s, OK,344 opt-in skips; warnings-as-errors. Evidence phase2c-backend-final.err. Full suite included new boundary tests; final added malformed status/oversized ID cases also passed focused SQLite and final Docker rerun. No blanket scenario acceptance. All twenty reports archived; owned Docker/browser services cleaned up.
+
+## Phase 2 local historical full import/reconciliation — 2026-11-29
+Baseline backend c4796da / frontend af0270e. Read review.md completely and migration,
+README/runbook/progress documents; scenarios.md deliberately not reread per user.
+Active log is docs/review-progress.md; rework/backend path is obsolete. Local only.
+Added scripts/mysql_local_fullclone_qa.py: new owned MySQL8 tmpfs container,
+loopback random port, clone-only account verified before importing read-only dump;
+no Compose discovery, VM access, working-DB credentials, push or deployment.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| Full original MySQL import | read-only dump, restricted typography_fullclone_test account | source counts match recorded inventory |54 source tables;32727 orders,10050 bills,3613 payments | PASS | phase2d-fullclone-complete/imported.json |
+| Original-column preservation | hash all original rows/columns before/after8 compatibility migrations | no source value changes; widening preserves numeric value | all54 table digests match | PASS | imported.json/upgraded.json; summary.json |
+| Repeat upgrade | apply again, compare full source hashes | no reapplied versions/no changed rows | empty applied list; exact digest equality | PASS | summary.json |
+| Repeated bootstrap security/finance | initialize twice; compare users/roles/grants/orders/blanks/bills/payments/payrolls/payroll_orders/prices | no grants broadened; source financial/account values unchanged | protected table digests unchanged | PASS | summary.json bootstrap_protected_tables_unchanged |
+| Historical reads/documents/accounting | full-clone runtime tests; real synthetic staff login | reads200, active report artifacts parse, payment sums exact, paid snapshots stable | passed | PASS | tests.log/tests.json; tests/test_mysql_runtime.py |
+| Orphan edit and parent scope | unchanged orphan payer/group edit; orphan-printer blank with active order; deleted-parent blank | references retained; valid reads200; deleted parent404 | passed | PASS | test_historical_orphan_edits_preserve_references |
+| Imported MyISAM persisted recalculation | bodyless POST sampled historical orders |422 diagnostic; sale/snapshot/all blank costs unchanged | passed; no engine conversion | PASS | test_full_clone_historical_reads_and_reports |
+| Source/container safety | before/afterSHA256; finally cleanup | read-only source unchanged; owned container gone | verified | PASS | summary.json |
+
+SC09-D03 verified as test/fixture drift: old test assumed200 MyISAM persistence,
+selected orphan blank under deleted parent, entered global app lifespan and mocked
+permissions. Now real synthetic authorized session uses overridden clone database,
+no global lifespan; active-parent success and deleted-parent404 controls. Intermediate
+fixture failures preserved in phase2d-fullclone-initial, -retest, -final directories;
+complete final evidence in phase2d-fullclone-complete. No application behavior change
+or new business policy. Historical module's older synthetic CRUD test still mocks
+authorization; historical consumers and separate session-security cases use real
+sessions. Test counts are not counts of distinct end-to-end business scenarios.
+
+Final full historical suite11/11 in51.357s, no errors/skips, warnings-as-errors,
+no finalization ResourceWarnings. Focused harness/clone-guard/bootstrap23/23 passed;
+a previous command named nonexistent test_review_s09_bootstrap and was corrected,
+not counted as success. Browser43 passed/1 opt-in skip; frontend32/32; build162 modules.
+Full backend result appended separately. Full import/reconciliation row is now PASS
+for executed local scope, superseding retained NOT RUN rows, not blanket acceptance.
+Every scenario remains PARTIAL/IN PROGRESS: combined all-feature production/destructive
+workflows, historic out-of-limit edits, SC06 tie policy, payment/margin/reopening
+approval, S02 rollout inventory, S11 TLS, banking and physical-print gates remain.
+
+Final regression 2026-11-29: backend1302 tests in590.929s, OK344 opt-in skips, warnings-as-errors (phase2d-backend.err). Focused final23/23; historical full-clone11/11 no skips; browser43 passed/1 opt-in skip; frontend32/32 and build passed. Full backend started before final fixture-scope tweaks; final full-clone includes those. Credential-free source-count/digest/engine/test evidence retained in docs/phase2/historical-import-evidence.json. All20 report pairs' files archived byte-identically, owned Docker/browser services stopped. Local-only increment; Phase2 still partial.

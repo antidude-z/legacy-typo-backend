@@ -1,0 +1,531 @@
+{
+  "summary.json": {
+    "database": "typography_fullclone_test",
+    "scope": "owned local Docker only",
+    "successful": true,
+    "dump_sha256_before": "1ecff2fc6998fd18db0c41480d85ca292cd14f9773d7d0738b08ca56c8afb2da",
+    "restricted_grants_verified": true,
+    "import_counts_match_recorded_source": true,
+    "migrations_applied": [
+      "2026-11-13-01",
+      "2026-11-19-01",
+      "2026-11-19-02",
+      "2026-11-19-03",
+      "2026-11-19-04",
+      "2026-11-19-05",
+      "2026-11-19-06",
+      "2026-11-26-01"
+    ],
+    "original_columns_preserved": true,
+    "repeat_migrations": [],
+    "repeat_upgrade_unchanged": true,
+    "bootstrap_protected_tables_unchanged": true,
+    "engines": {
+      "actions": "MyISAM",
+      "afterprint_parameter_values": "MyISAM",
+      "afterprint_parameters": "MyISAM",
+      "afterprint_stage_materials": "MyISAM",
+      "afterprint_stages": "MyISAM",
+      "afterprints": "MyISAM",
+      "bills": "MyISAM",
+      "blank_afterprints": "MyISAM",
+      "blank_imagesetters": "MyISAM",
+      "blanks": "MyISAM",
+      "compile_stage_materials": "MyISAM",
+      "compile_stages": "MyISAM",
+      "compiles": "MyISAM",
+      "customer_contacts": "MyISAM",
+      "customer_groups": "MyISAM",
+      "customer_payer": "MyISAM",
+      "customers": "MyISAM",
+      "formats": "MyISAM",
+      "materials": "MyISAM",
+      "measures": "MyISAM",
+      "migrations": "MyISAM",
+      "options": "MyISAM",
+      "order_compiles": "MyISAM",
+      "order_markups": "MyISAM",
+      "order_other_works": "MyISAM",
+      "order_prepresses": "MyISAM",
+      "order_redactions": "MyISAM",
+      "order_statuses": "MyISAM",
+      "orders": "MyISAM",
+      "other_works": "MyISAM",
+      "paper_format_formats": "MyISAM",
+      "paper_formats": "MyISAM",
+      "paper_types": "MyISAM",
+      "papers": "MyISAM",
+      "password_resets": "MyISAM",
+      "payers": "MyISAM",
+      "payments": "MyISAM",
+      "payroll_orders": "MyISAM",
+      "payrolls": "MyISAM",
+      "permissions": "MyISAM",
+      "prepresses": "MyISAM",
+      "prices": "MyISAM",
+      "printer_fields": "MyISAM",
+      "printer_process_stages": "MyISAM",
+      "printer_processes": "MyISAM",
+      "printers": "MyISAM",
+      "rates": "MyISAM",
+      "redactions": "MyISAM",
+      "report_params": "MyISAM",
+      "reports": "MyISAM",
+      "role_permissions": "MyISAM",
+      "roles": "MyISAM",
+      "schema_migrations": "InnoDB",
+      "schema_versions": "InnoDB",
+      "services": "MyISAM",
+      "users": "MyISAM"
+    },
+    "suite_exit_code": 0,
+    "container_removed": true,
+    "dump_sha256_after": "1ecff2fc6998fd18db0c41480d85ca292cd14f9773d7d0738b08ca56c8afb2da",
+    "source_unchanged": true
+  },
+  "tests.json": {
+    "database": "typography_fullclone_test",
+    "server_version": "8.0.46",
+    "tests_run": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "successful": true
+  },
+  "imported.json": {
+    "actions": {
+      "rows": 98722,
+      "sha256": "7b4f6d66a8c26bb33992808984689eca70e026c4480f0d70f475c705d0856eca"
+    },
+    "afterprint_parameter_values": {
+      "rows": 20,
+      "sha256": "3d353854ea6f107071ad869a2d5b94d9b689f7bf502b459bde16e878fcfd4804"
+    },
+    "afterprint_parameters": {
+      "rows": 27,
+      "sha256": "43bf4b63bf3ff751161f3bd25cbf3c6f44e0c49640d47f9042d3704bc50d55de"
+    },
+    "afterprint_stage_materials": {
+      "rows": 1,
+      "sha256": "dd9277c39b1a53620fffb9f21c4e9ee9b557e11c29386f87a1fea9a703e68933"
+    },
+    "afterprint_stages": {
+      "rows": 27,
+      "sha256": "5f35836a3cdd180c8b0fcc48c680688c461e37fc03528583a3b46a1c8e4a87f7"
+    },
+    "afterprints": {
+      "rows": 14,
+      "sha256": "14778802ab2e4388815a4cdac19af81f2ae74858bfcf0a2d909c49cb259d9ebf"
+    },
+    "bills": {
+      "rows": 10050,
+      "sha256": "a7cca4d1512ce6921bd7f8466b751e6f190ecf552cd66220a51bffc9d9f7c6a9"
+    },
+    "blank_afterprints": {
+      "rows": 378631,
+      "sha256": "de7cef46719928e0b8fc85586213ae247f13b862a117f22ec09d45a218d77deb"
+    },
+    "blank_imagesetters": {
+      "rows": 38183,
+      "sha256": "cd16878fe81b99adc51e86881e6e6c1462a39c954631f56e6133858976ead862"
+    },
+    "blanks": {
+      "rows": 38183,
+      "sha256": "eca2ca7e50f1cbdd571d2e863ff081d1f22707af221bd732db547034a5ab61d0"
+    },
+    "compile_stage_materials": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "compile_stages": {
+      "rows": 1,
+      "sha256": "885558098f87f861081a19ef37616663b3878c29f9f183ae1852f71df1faf03b"
+    },
+    "compiles": {
+      "rows": 19,
+      "sha256": "0318231c2c65968bcaef098420f433a7cd9121811df5956a04761fe1b03ba6dc"
+    },
+    "customer_contacts": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "customer_groups": {
+      "rows": 1,
+      "sha256": "0077f2ed1801e3d9b2b791b35dbe84e9a4e8ec2811cfe0f34b79655550cfdf68"
+    },
+    "customer_payer": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "customers": {
+      "rows": 374,
+      "sha256": "78dd2e18ac2b538cd12d85c279a077c07fbbb4726041ba079f96b3945f229a38"
+    },
+    "formats": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "materials": {
+      "rows": 6,
+      "sha256": "50dd8445ab5f4e77c26754952223c8a29a44b9230e5b10a7cdac8d47f61876f1"
+    },
+    "measures": {
+      "rows": 6,
+      "sha256": "b66a796afe330fe4006670f771ea42fd2f7779dac632bf84bc2aad2f91d13e08"
+    },
+    "migrations": {
+      "rows": 112,
+      "sha256": "0aea6f2d6d4cd66b7a8d85da1e3c8f437a25d4d2a2fc1334b7d48e897ae90061"
+    },
+    "options": {
+      "rows": 3,
+      "sha256": "adff49af6f97dcd88b6b409c715ff651141d09e6128844a507d709c96236d67f"
+    },
+    "order_compiles": {
+      "rows": 8248,
+      "sha256": "63733b4906335aedbaf2fdb1eb3a517b0072fd5aabdad38c81a56bdad3b3e73b"
+    },
+    "order_markups": {
+      "rows": 262895,
+      "sha256": "19dae94b90172caf0b5f98ab0a9bb2018e178962ece5495887e509465ffb5290"
+    },
+    "order_other_works": {
+      "rows": 42173,
+      "sha256": "0bbbd1cb851f444f2a16e7eae866de05c22352d12901acde870cc7f883dfdd41"
+    },
+    "order_prepresses": {
+      "rows": 4751,
+      "sha256": "fae4bfb6de8c838df2554392a842513ccfff85407f43a4b2ff71355296910174"
+    },
+    "order_redactions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_statuses": {
+      "rows": 6,
+      "sha256": "5b180dd3b9013d45812ddd4d90fdcd4f196106584951600d5a3a8aa8f66cd0b3"
+    },
+    "orders": {
+      "rows": 32727,
+      "sha256": "801aae15806850d011ef6e7762f0b518624482083c97437c10ab9f2fc0044dd7"
+    },
+    "other_works": {
+      "rows": 42173,
+      "sha256": "b7f72457cb0f64b276f69a46b86b72a03bed06378b4619789f3af9115c698ec7"
+    },
+    "paper_format_formats": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "paper_formats": {
+      "rows": 14,
+      "sha256": "eb04738ea4018413b62ff8cc5aa2543f5a4b0c0420202bf15f451a8532e59810"
+    },
+    "paper_types": {
+      "rows": 35,
+      "sha256": "0413316bd6aac3b5ea3eb5ce6bef9104eac654e435d8dc7843bc84abccba0847"
+    },
+    "papers": {
+      "rows": 104,
+      "sha256": "9f22040ec24046903a2bb88df563d8c9f3193022a4a5b4981fbf011763d6e3a3"
+    },
+    "password_resets": {
+      "rows": 3,
+      "sha256": "fda8d0de9c475ceeaa956c946b61c162ebdcf607c2bbbe6d7b5371472251a506"
+    },
+    "payers": {
+      "rows": 632,
+      "sha256": "317d26ddaf3f198a9ebfb6199c99c34d00f02d72f72286cb0b7fa46d47aec446"
+    },
+    "payments": {
+      "rows": 3613,
+      "sha256": "f636ef0421ef1f73330c5d5e8b76a57c568eeb6f373183cd95065736083027c9"
+    },
+    "payroll_orders": {
+      "rows": 22996,
+      "sha256": "e740898e0adfe2b9406f8e210f61b410345c7ec7a6d360a02e97f529ae4c87f6"
+    },
+    "payrolls": {
+      "rows": 520,
+      "sha256": "fdcfc85fe598d2a9f81ab6f71b79e2a341ad1757617bc57a6985f36b413a33c7"
+    },
+    "permissions": {
+      "rows": 47,
+      "sha256": "e02afefc04420fb440b38c0195673f72db0050a244aa03ffd242bc76a9b3f2f5"
+    },
+    "prepresses": {
+      "rows": 11,
+      "sha256": "9583a9dd758d62a76a5098e7da9c3ef306a97e68038437af8ce60e0d02108634"
+    },
+    "prices": {
+      "rows": 42971,
+      "sha256": "735359b585016f33c96005f80b19110d9d4a57b715720150f8f550a46f843b2e"
+    },
+    "printer_fields": {
+      "rows": 24,
+      "sha256": "61dd5fba71a43d792e814e974b2cc5b9b648ed60a706decaeb10a2fa1d2c5993"
+    },
+    "printer_process_stages": {
+      "rows": 32,
+      "sha256": "7bd9a0c5d321cd4f5286041afed950181f4fc5e532678d7b9a2e43e23e75d1fd"
+    },
+    "printer_processes": {
+      "rows": 18,
+      "sha256": "a29d54dcff54c479c6474c79dfe74927f988ff4a58f18f3954f8df047d3de563"
+    },
+    "printers": {
+      "rows": 7,
+      "sha256": "d1ea9ecc35c32c893fae760aa24ea32a51e2ca8fa9f89038a126d3622fc45c0e"
+    },
+    "rates": {
+      "rows": 7,
+      "sha256": "0f6a363b131f3e508f631849d8e2678c5afc80303078b6cdedda2076e34295e0"
+    },
+    "redactions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "report_params": {
+      "rows": 8,
+      "sha256": "54397ba2eb9d44a849dba7f59e25416b26c41cdf686f4f710447f3ef2334a2e3"
+    },
+    "reports": {
+      "rows": 6,
+      "sha256": "1b55d6e035d48487c53f76e6f5a4e307010b920638a2fd468ba966ad97e53abd"
+    },
+    "role_permissions": {
+      "rows": 116,
+      "sha256": "ec6f50889fa9d4d9e3ce37e422b89dda1a89bafffb22ca611e72064ddb2f16c0"
+    },
+    "roles": {
+      "rows": 7,
+      "sha256": "5693e0f47d4eb1388eb64f7c913c3112f247bf5e2db091a6cd6a60fe580f549d"
+    },
+    "services": {
+      "rows": 1,
+      "sha256": "62be4a04a88ea06309cd5f85b34f151c63699f4841af404777ce0110651c2f65"
+    },
+    "users": {
+      "rows": 11,
+      "sha256": "e03783d13e4998ce115e636d6c2249c3c350a73f203e943b457330b61832ef24"
+    }
+  },
+  "upgraded.json": {
+    "actions": {
+      "rows": 98722,
+      "sha256": "7b4f6d66a8c26bb33992808984689eca70e026c4480f0d70f475c705d0856eca"
+    },
+    "afterprint_parameter_values": {
+      "rows": 20,
+      "sha256": "3d353854ea6f107071ad869a2d5b94d9b689f7bf502b459bde16e878fcfd4804"
+    },
+    "afterprint_parameters": {
+      "rows": 27,
+      "sha256": "43bf4b63bf3ff751161f3bd25cbf3c6f44e0c49640d47f9042d3704bc50d55de"
+    },
+    "afterprint_stage_materials": {
+      "rows": 1,
+      "sha256": "dd9277c39b1a53620fffb9f21c4e9ee9b557e11c29386f87a1fea9a703e68933"
+    },
+    "afterprint_stages": {
+      "rows": 27,
+      "sha256": "5f35836a3cdd180c8b0fcc48c680688c461e37fc03528583a3b46a1c8e4a87f7"
+    },
+    "afterprints": {
+      "rows": 14,
+      "sha256": "14778802ab2e4388815a4cdac19af81f2ae74858bfcf0a2d909c49cb259d9ebf"
+    },
+    "bills": {
+      "rows": 10050,
+      "sha256": "a7cca4d1512ce6921bd7f8466b751e6f190ecf552cd66220a51bffc9d9f7c6a9"
+    },
+    "blank_afterprints": {
+      "rows": 378631,
+      "sha256": "de7cef46719928e0b8fc85586213ae247f13b862a117f22ec09d45a218d77deb"
+    },
+    "blank_imagesetters": {
+      "rows": 38183,
+      "sha256": "cd16878fe81b99adc51e86881e6e6c1462a39c954631f56e6133858976ead862"
+    },
+    "blanks": {
+      "rows": 38183,
+      "sha256": "eca2ca7e50f1cbdd571d2e863ff081d1f22707af221bd732db547034a5ab61d0"
+    },
+    "compile_stage_materials": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "compile_stages": {
+      "rows": 1,
+      "sha256": "885558098f87f861081a19ef37616663b3878c29f9f183ae1852f71df1faf03b"
+    },
+    "compiles": {
+      "rows": 19,
+      "sha256": "0318231c2c65968bcaef098420f433a7cd9121811df5956a04761fe1b03ba6dc"
+    },
+    "customer_contacts": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "customer_groups": {
+      "rows": 1,
+      "sha256": "0077f2ed1801e3d9b2b791b35dbe84e9a4e8ec2811cfe0f34b79655550cfdf68"
+    },
+    "customer_payer": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "customers": {
+      "rows": 374,
+      "sha256": "78dd2e18ac2b538cd12d85c279a077c07fbbb4726041ba079f96b3945f229a38"
+    },
+    "formats": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "materials": {
+      "rows": 6,
+      "sha256": "50dd8445ab5f4e77c26754952223c8a29a44b9230e5b10a7cdac8d47f61876f1"
+    },
+    "measures": {
+      "rows": 6,
+      "sha256": "b66a796afe330fe4006670f771ea42fd2f7779dac632bf84bc2aad2f91d13e08"
+    },
+    "migrations": {
+      "rows": 112,
+      "sha256": "0aea6f2d6d4cd66b7a8d85da1e3c8f437a25d4d2a2fc1334b7d48e897ae90061"
+    },
+    "options": {
+      "rows": 3,
+      "sha256": "adff49af6f97dcd88b6b409c715ff651141d09e6128844a507d709c96236d67f"
+    },
+    "order_compiles": {
+      "rows": 8248,
+      "sha256": "63733b4906335aedbaf2fdb1eb3a517b0072fd5aabdad38c81a56bdad3b3e73b"
+    },
+    "order_markups": {
+      "rows": 262895,
+      "sha256": "19dae94b90172caf0b5f98ab0a9bb2018e178962ece5495887e509465ffb5290"
+    },
+    "order_other_works": {
+      "rows": 42173,
+      "sha256": "0bbbd1cb851f444f2a16e7eae866de05c22352d12901acde870cc7f883dfdd41"
+    },
+    "order_prepresses": {
+      "rows": 4751,
+      "sha256": "fae4bfb6de8c838df2554392a842513ccfff85407f43a4b2ff71355296910174"
+    },
+    "order_redactions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_statuses": {
+      "rows": 6,
+      "sha256": "5b180dd3b9013d45812ddd4d90fdcd4f196106584951600d5a3a8aa8f66cd0b3"
+    },
+    "orders": {
+      "rows": 32727,
+      "sha256": "801aae15806850d011ef6e7762f0b518624482083c97437c10ab9f2fc0044dd7"
+    },
+    "other_works": {
+      "rows": 42173,
+      "sha256": "b7f72457cb0f64b276f69a46b86b72a03bed06378b4619789f3af9115c698ec7"
+    },
+    "paper_format_formats": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "paper_formats": {
+      "rows": 14,
+      "sha256": "eb04738ea4018413b62ff8cc5aa2543f5a4b0c0420202bf15f451a8532e59810"
+    },
+    "paper_types": {
+      "rows": 35,
+      "sha256": "0413316bd6aac3b5ea3eb5ce6bef9104eac654e435d8dc7843bc84abccba0847"
+    },
+    "papers": {
+      "rows": 104,
+      "sha256": "9f22040ec24046903a2bb88df563d8c9f3193022a4a5b4981fbf011763d6e3a3"
+    },
+    "password_resets": {
+      "rows": 3,
+      "sha256": "fda8d0de9c475ceeaa956c946b61c162ebdcf607c2bbbe6d7b5371472251a506"
+    },
+    "payers": {
+      "rows": 632,
+      "sha256": "317d26ddaf3f198a9ebfb6199c99c34d00f02d72f72286cb0b7fa46d47aec446"
+    },
+    "payments": {
+      "rows": 3613,
+      "sha256": "f636ef0421ef1f73330c5d5e8b76a57c568eeb6f373183cd95065736083027c9"
+    },
+    "payroll_orders": {
+      "rows": 22996,
+      "sha256": "e740898e0adfe2b9406f8e210f61b410345c7ec7a6d360a02e97f529ae4c87f6"
+    },
+    "payrolls": {
+      "rows": 520,
+      "sha256": "fdcfc85fe598d2a9f81ab6f71b79e2a341ad1757617bc57a6985f36b413a33c7"
+    },
+    "permissions": {
+      "rows": 47,
+      "sha256": "e02afefc04420fb440b38c0195673f72db0050a244aa03ffd242bc76a9b3f2f5"
+    },
+    "prepresses": {
+      "rows": 11,
+      "sha256": "9583a9dd758d62a76a5098e7da9c3ef306a97e68038437af8ce60e0d02108634"
+    },
+    "prices": {
+      "rows": 42971,
+      "sha256": "735359b585016f33c96005f80b19110d9d4a57b715720150f8f550a46f843b2e"
+    },
+    "printer_fields": {
+      "rows": 24,
+      "sha256": "61dd5fba71a43d792e814e974b2cc5b9b648ed60a706decaeb10a2fa1d2c5993"
+    },
+    "printer_process_stages": {
+      "rows": 32,
+      "sha256": "7bd9a0c5d321cd4f5286041afed950181f4fc5e532678d7b9a2e43e23e75d1fd"
+    },
+    "printer_processes": {
+      "rows": 18,
+      "sha256": "a29d54dcff54c479c6474c79dfe74927f988ff4a58f18f3954f8df047d3de563"
+    },
+    "printers": {
+      "rows": 7,
+      "sha256": "d1ea9ecc35c32c893fae760aa24ea32a51e2ca8fa9f89038a126d3622fc45c0e"
+    },
+    "rates": {
+      "rows": 7,
+      "sha256": "0f6a363b131f3e508f631849d8e2678c5afc80303078b6cdedda2076e34295e0"
+    },
+    "redactions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "report_params": {
+      "rows": 8,
+      "sha256": "54397ba2eb9d44a849dba7f59e25416b26c41cdf686f4f710447f3ef2334a2e3"
+    },
+    "reports": {
+      "rows": 6,
+      "sha256": "1b55d6e035d48487c53f76e6f5a4e307010b920638a2fd468ba966ad97e53abd"
+    },
+    "role_permissions": {
+      "rows": 116,
+      "sha256": "ec6f50889fa9d4d9e3ce37e422b89dda1a89bafffb22ca611e72064ddb2f16c0"
+    },
+    "roles": {
+      "rows": 7,
+      "sha256": "5693e0f47d4eb1388eb64f7c913c3112f247bf5e2db091a6cd6a60fe580f549d"
+    },
+    "services": {
+      "rows": 1,
+      "sha256": "62be4a04a88ea06309cd5f85b34f151c63699f4841af404777ce0110651c2f65"
+    },
+    "users": {
+      "rows": 11,
+      "sha256": "e03783d13e4998ce115e636d6c2249c3c350a73f203e943b457330b61832ef24"
+    }
+  }
+}
