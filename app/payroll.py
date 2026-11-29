@@ -14,6 +14,29 @@ from .models import Bill, Order, Payroll, PayrollOrder, User
 from .php_serialization import loads
 from .payroll_safety import duplicate_claims, payroll_writer
 from .payroll_costs import commission, deduction_totals
+from .orders import legacy_date
+
+
+def snapshot_date(value):
+    normalized = legacy_date(value)
+    return date.fromisoformat(normalized) if normalized else None
+
+
+def display_date(value):
+    normalized = snapshot_date(value)
+    return normalized.strftime('%d.%m.%Y') if normalized else ''
+
+
+def edit_decimal(value, limit, label):
+    try:
+        if isinstance(value, bool):
+            raise ValueError()
+        number = Decimal(str(value))
+        if not number.is_finite() or abs(number) >= limit or number != number.quantize(Decimal('0.01')):
+            raise ValueError()
+        return number
+    except (ValueError, TypeError, InvalidOperation):
+        raise HTTPException(422, label) from None
 
 
 def _details(raw):
@@ -40,8 +63,8 @@ def _costs(order):
 def _serialize(row):
     return {"id": row.id, "order_id": row.order_id, "title": row.title, "customer": row.customer,
             "printing": row.printing, "bill_number": row.bill_number,
-            "bill_date": row.bill_date.isoformat() if row.bill_date else "",
-            "order_date": row.order_date.isoformat() if row.order_date else "",
+            "bill_date": legacy_date(row.bill_date) or "",
+            "order_date": legacy_date(row.order_date) or "",
             "materials": str(row.materials), "works": str(row.works), "contractors": str(row.contractors),
             "total": str(row.total), "percent": str(row.percent), "salary": str(row.salary)}
 
@@ -65,8 +88,8 @@ def build_payroll_xls(statement, items):
     totals = [Decimal("0") for _ in range(5)]
     for row_number, item in enumerate(items, 3):
         values = [item.customer, item.title, item.printing, item.bill_number,
-                  item.bill_date.strftime("%d.%m.%Y") if item.bill_date else "",
-                  item.order_id, item.order_date.strftime("%d.%m.%Y") if item.order_date else "",
+                  display_date(item.bill_date),
+                  item.order_id, display_date(item.order_date),
                   float(item.total), float(item.materials), float(item.works), float(item.contractors), float(item.percent), float(item.salary)]
         for column, value in enumerate(values): sheet.write(row_number, column, value, money if column in {7,8,9,10,11,12} else body)
         for index, value in enumerate((item.total, item.materials, item.works, item.contractors, item.salary)):
@@ -106,7 +129,7 @@ def register_payroll_routes(app, current_user):
                 item = PayrollOrder(payroll_id=row.id, order_id=order.id, percent=3)
                 db.add(item)
             item.title = order.title; item.customer = order.customer.title if order.customer else ""; item.printing = order.printing
-            item.bill_number = order.bill.number; item.bill_date = order.bill.bill_date; item.order_date = order.order_date
+            item.bill_number = order.bill.number; item.bill_date = snapshot_date(order.bill.bill_date); item.order_date = snapshot_date(order.order_date)
             item.materials = materials; item.works = works; item.contractors = contractors; item.total = order.total
             item.salary = commission(order.total, materials, works, contractors, item.percent)
         for order_id, item in existing.items():
@@ -173,17 +196,26 @@ def register_payroll_routes(app, current_user):
     def update(identity: int, request: Request, payload: dict, db: Session = Depends(get_db)):
         actor(request, db, True); row = db.get(Payroll, identity)
         if not row: raise HTTPException(404)
+        status = payload.get("status", row.status)
+        if not isinstance(status, str) or status not in {"calc", "paid"}: raise HTTPException(422, "Некорректный статус ведомости.")
         if row.status == "calc":
             if any(item['payroll_id'] == row.id for group in duplicate_claims(db) for item in group['assignments']):
                 raise HTTPException(409, 'Duplicate payroll claims require operator reconciliation; no rows changed.')
-            try: row.salary = _number(payload.get("salary", 0))
-            except (ValueError, TypeError): raise HTTPException(422, "Некорректный оклад.")
-            for item_id, percent in (payload.get("markups", {}) or {}).items():
+            salary = edit_decimal(payload['salary'], Decimal('1000000'), 'Некорректный оклад.') if 'salary' in payload else row.salary
+            markups = payload.get('markups', {})
+            if not isinstance(markups, dict): raise HTTPException(422, 'Некорректные проценты.')
+            changes = []
+            for item_id, percent in markups.items():
+                if not str(item_id).isascii() or not str(item_id).isdigit() or not 0 < int(item_id) <= 2147483647:
+                    raise HTTPException(422, 'Некорректный заказ ведомости.')
                 item = db.get(PayrollOrder, int(item_id))
-                if item and item.payroll_id == row.id:
-                    value = _number(percent)
-                    if value < 0 or value > 15: raise HTTPException(422, "Процент должен быть от 0 до 15.")
-                    item.percent = value; item.salary = commission(item.total, item.materials, item.works, item.contractors, value)
-        status = payload.get("status", row.status)
-        if status not in {"calc", "paid"}: raise HTTPException(422, "Некорректный статус ведомости.")
+                if not item or item.payroll_id != row.id:
+                    raise HTTPException(422, 'Заказ не принадлежит ведомости.')
+                value = edit_decimal(percent, Decimal('100'), 'Некорректный процент.')
+                if value < 0 or value > 15: raise HTTPException(422, "Процент должен быть от 0 до 15.")
+                changes.append((item, value))
+            # Validate the entire payload before assignments (including MyISAM).
+            row.salary = salary
+            for item, value in changes:
+                item.percent = value; item.salary = commission(item.total, item.materials, item.works, item.contractors, value)
         row.status = status; db.commit(); return {"status": "ok"}

@@ -111,3 +111,39 @@ previous business/rollout decisions remain open; scenario acceptance stays parti
 
 ### Continuation final regression
 Full backend1290 tests in580.192s, OK339 opt-in skips, warnings as errors. Full browser43 passed/1 opt-in skip; frontend32/32/build passed. Final Docker rerun includes paid XLS assertions:4/4 InnoDB6.110s and4/4 MyISAM5.199s. Original failed Docker run retained in phase2b-mysql.err; successful final phase2b-mysql-complete.err supersedes it. New tests added after backend discovery started passed focused3/3 and final Docker. Scenario remains partial; no working data touched.
+
+
+### SC09-D02 — zero source dates fail payroll draft creation
+Owned Docker P2 test with zero bill/order DATE, valid eligible order. Payroll refresh
+copies raw PyMySQL zero-date strings into Date-mapped PayrollOrder columns, and
+MySQL strict DATE write fails; paid payroll readers/XLS also call date methods on
+zero-date strings. Expected: source bytes preserved; draft snapshot unknown dates
+represented as NULL; existing paid zero dates render blank without writes.
+Recorded before fix; see phase2c-mysql.err original failure and permanent test.
+
+### Retest — payroll validation and historical dates (2026-11-29)
+Baseline backend3805d59/frontend83f5ba6; code change app/payroll.py and permanent
+Phase2AccountingTests; browser e2e/phase2-accounting.spec.js. All fixtures owned,
+synthetic SQLite / Docker MySQL8 tmpfs, exact accounting/payroll grants with CSRF.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| Invalid draft financial payload | malformed/NaN/infinite salary; excess precision/range; malformed markups/status/IDs | 422; all modeled tables unchanged | 422; snapshot equality after each | PASS | test_invalid_payroll_edit_payloads_reject_without_writes; phase2c-mysql-complete.err |
+| Partial valid edit and multi-row rejection | salary123.45; percent5.5 on sale100/cost0; then salary456 + valid7% + foreign row | keep123.45; commission5.50; foreign row rejects whole payload | exact Decimal outputs; 422 unchanged snapshot | PASS | test_valid_percent_only_edit_preserves_salary_and_rejects_foreign_rows |
+| Browser rejection/recovery | salary1000000 then123.45 | 422 alert, value and location retained; correction saves and reloads | expected UI behavior | PASS | phase2c-browser.txt; e2e/phase2-accounting.spec.js |
+| Historical payroll source dates | owned bill/order zero DATE, create/read/export draft | source unchanged; unknown copied dates NULL/display blank |200; blank XLS date cells | PASS | test_mysql_zero_dates_flow_into_payroll_and_paid_exports |
+| Paid legacy zero dates | set owned paid snapshot dates to zero; GET/XLS | blank dates; no snapshot/source mutation |200; blank cells; snapshot equality | PASS | same test; both engines |
+| Full historical import | inspected scripts/mysql_fullclone_qa.py | disposable local full import, no working database access | existing harness requires Compose backend/mysql, image build context backend, working-table checksum reads; not run or adapted | NOT RUN | harness lines38-110 |
+
+Original failures retained in phase2c-mysql.err (initial InnoDB failed; stopped before
+MyISAM) and entries above. Fixed behavior passes focused SQLite7 run/2 MySQL-only
+skips, Docker7/7 InnoDB and7/7 MyISAM (warnings-as-errors), neighboring payroll76/76,
+frontend32/32 and build162 modules, browser43 passed/1 opt-in skip. Logs at workspace
+root: phase2c-mysql-complete.err, phase2c-payroll.err, phase2c-browser.txt/.err.
+Signed adjustments/negative margins/paid reopening policies unchanged; no new business
+approval inferred. Full import and all-feature/destructive combined workflows still
+NOT RUN. SC06 tie policy and operational/print/banking gates remain open.
+**Scenario remains PARTIAL / IN PROGRESS.** No remote, working DB, original dump,
+schema conversion or historical rewrite performed; Docker fixture containers removed.
+
+Final full backend regression:1299 tests in579.773s, OK,344 opt-in skips; warnings-as-errors. Evidence phase2c-backend-final.err. Full suite included new boundary tests; final added malformed status/oversized ID cases also passed focused SQLite and final Docker rerun. No blanket scenario acceptance. All twenty reports archived; owned Docker/browser services cleaned up.

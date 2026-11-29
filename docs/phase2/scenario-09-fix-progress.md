@@ -23,3 +23,15 @@ No scenario-specific application fix required by executed checks so far. Shared 
 - 2026-11-28 continuation: accounting/payment/payroll/zero-date checks above rerun; shared SC08-D01 and SC09-D01 fixed and locally retested. Four cases passed on each Docker engine; new payroll browser passes within43/1skip full run. See paired report; scenario still partial.
 
 | SC09-D01 | verified locally | Display-only legacy_date normalization for bill/payment list/detail/search | app/accounting_bills.py; app/accounting_payments.py | Owned zero-date MySQL test, all four paths |4/4 on each engine; exact table values unchanged | Full historical import still unrun |
+| SC09-D02 | in progress | Raw source zero DATE copied to payroll; readers assume date | Pending app/payroll.py | mysql_zero_dates_flow_into_payroll_and_paid_exports | Owned MySQL error reproduced | Normalize copied unknown dates; read paid dates safely |
+
+2026-11-29 retest: SC08-D02 strict complete pre-assignment validation, preserve omitted
+salary and reject foreign rows; SC09-D02 source unknown dates normalize only into new/
+refreshed draft copies, paid legacy date readers/XLS normalize without writes.
+Both verified: SQLite7 run/2 skips; Docker7/7 on each engine, payroll76/76,
+frontend32/32+build, browser43 passed/1 skip. Original failures retained in deviation
+report and phase2c-mysql.err. Cross-scenario cause owned only once per ID above.
+No acceptance claim for NOT RUN/BLOCKED scope; full historical import next.
+| SC09-D02 | verified | Raw zero DATE propagation and date-method assumptions | app/payroll.py | mysql_zero_dates_flow_into_payroll_and_paid_exports | Both engines7/7; paid read/export snapshots unchanged | Full historical import NOT RUN |
+
+Final full backend regression:1299 tests in579.773s, OK,344 opt-in skips; warnings-as-errors. Evidence phase2c-backend-final.err. Full suite included new boundary tests; final added malformed status/oversized ID cases also passed focused SQLite and final Docker rerun. No blanket scenario acceptance. All twenty reports archived; owned Docker/browser services cleaned up.

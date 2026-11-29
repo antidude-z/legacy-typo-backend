@@ -99,3 +99,70 @@ class Phase2AccountingTests(unittest.TestCase):
         self.assertTrue(any('SC08 linked order' in row for row in cells))
         self.assertTrue(any(3 in row for row in cells))
         self.assertEqual(self.client.get(path).json()['item'], before)
+
+    def test_invalid_payroll_edit_payloads_reject_without_writes(self):
+        self.seed()
+        identity = self.payroll()
+        path = f'/api/reports/payrolls/{identity}'
+        item_id = self.client.get(path).json()['item']['orders'][0]['id']
+        before = self.snapshot()
+        for payload in ({'salary': 'garbage'}, {'salary': 'NaN'}, {'salary': 'Infinity'},
+                        {'salary': '1.001'}, {'salary': '100000000'},
+                        {'status': []}, {'markups': []}, {'markups': {'not-an-id': 3}},
+                        {'markups': {'99999999999999999999999999': 3}},
+                        {'markups': {str(item_id): 'garbage'}},
+                        {'markups': {str(item_id): 'NaN'}},
+                        {'markups': {str(item_id): '3.001'}}):
+            response = self.client.patch(path, headers=self.headers, json=payload)
+            self.assertEqual(response.status_code, 422, (payload, response.text))
+            self.assertEqual(self.snapshot(), before)
+
+    def test_mysql_zero_dates_flow_into_payroll_and_paid_exports(self):
+        if not self.mysql:
+            self.skipTest('Requires owned MySQL historical DATE fixture')
+        self.seed()
+        with self.engine.begin() as connection:
+            connection.execute(text("SET SESSION sql_mode = ''"))
+            connection.execute(text("UPDATE bills SET bill_date='0000-00-00' WHERE id=95101"))
+            connection.execute(text("UPDATE orders SET order_date='0000-00-00' WHERE id=95101"))
+        self.db.expire_all()
+        identity = self.payroll()
+        path = f'/api/reports/payrolls/{identity}'
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200, response.text)
+        item = response.json()['item']['orders'][0]
+        self.assertEqual((item['bill_date'], item['order_date']), ('', ''))
+        self.assertEqual(self.client.get(f'/reports/payrolls/{identity}/export').status_code, 200)
+        self.assertEqual(self.client.patch(path, headers=self.headers,
+            json={'status': 'paid'}).status_code, 200)
+        # Existing paid legacy snapshots can themselves contain raw zero dates.
+        with self.engine.begin() as connection:
+            connection.execute(text("SET SESSION sql_mode = ''"))
+            connection.execute(text("UPDATE payroll_orders SET bill_date='0000-00-00', order_date='0000-00-00'"))
+        self.db.expire_all()
+        before = self.snapshot()
+        self.assertEqual(self.client.get(path).status_code, 200)
+        exported = self.client.get(f'/reports/payrolls/{identity}/export')
+        self.assertEqual(exported.status_code, 200)
+        cells = xlrd.open_workbook(file_contents=exported.content).sheet_by_index(0)
+        self.assertEqual(cells.cell_value(3, 4), '')
+        self.assertEqual(cells.cell_value(3, 6), '')
+        self.assertEqual(self.snapshot(), before)
+
+    def test_valid_percent_only_edit_preserves_salary_and_rejects_foreign_rows(self):
+        self.seed()
+        identity = self.payroll()
+        path = f'/api/reports/payrolls/{identity}'
+        item_id = self.client.get(path).json()['item']['orders'][0]['id']
+        self.assertEqual(self.client.patch(path, headers=self.headers,
+            json={'salary': '123.45'}).status_code, 200)
+        self.assertEqual(self.client.patch(path, headers=self.headers,
+            json={'markups': {str(item_id): '5.5'}}).status_code, 200)
+        item = self.client.get(path).json()['item']
+        self.assertEqual(Decimal(item['salary']), Decimal('123.45'))
+        self.assertEqual(Decimal(item['orders'][0]['salary']), Decimal('5.50'))
+        before = self.snapshot()
+        response = self.client.patch(path, headers=self.headers, json={
+            'salary': '456', 'markups': {str(item_id): 7, '99999999': 3}})
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertEqual(self.snapshot(), before)
