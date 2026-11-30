@@ -179,14 +179,14 @@ class WideScenarioTests(EmployeeAuthorizationReviewTests):
 
 
 class PriceScenarioTests(EmployeeAuthorizationReviewTests):
-    def test_equal_threshold_date_ties_characterize_sqlite_pending_policy(self):
+    def test_equal_threshold_date_ties_choose_highest_id(self):
         self.db.add(Paper(id=94001, title='SC06 deterministic tie'))
         for identity, amount in [(94001, 7), (94002, 9)]:
             self.db.add(Price(id=identity, priceable_type='App\\Paper', priceable_id=94001,
                               amount=amount, currency='RUB', actual_from=10, actual_since=date(2024, 1, 1)))
         self.db.commit()
-        # Characterization only, not cross-engine policy approval (SC06-D01).
+        # User-approved SC06-D01 policy: newest ID breaks exact ties only.
         for _ in range(3):
             result = resolve_price(self.db, 'App\\Paper', 94001, 10, date(2024, 1, 1))
-            self.assertEqual(result['price_id'], 94001)
-            self.assertEqual(result['amount'], 7)
+            self.assertEqual(result['price_id'], 94002)
+            self.assertEqual(result['amount'], 9)

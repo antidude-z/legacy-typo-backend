@@ -16,7 +16,7 @@ def docker(*args, **kwargs):
 def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--finding', choices=('S04', 'S05', 'S06', 'S07', 'S09', 'S10', 'S11', 'S12', 'S12F', 'F08', 'F09', 'F10', 'F11', 'F21', 'P2', 'P2A'), default='S04')
+    parser.add_argument('--finding', choices=('S04', 'S05', 'S06', 'S07', 'S09', 'S10', 'S11', 'S12', 'S12F', 'F08', 'F09', 'F10', 'F11', 'F21', 'P2', 'P2A', 'P2T'), default='S04')
     finding = parser.parse_args().finding
     backend = Path(__file__).resolve().parents[1]
     name = 'typography-s04-qa-' + uuid4().hex[:12]
@@ -63,6 +63,7 @@ def main():
                      else 'tests.test_calculation_atomicity_mysql.MySQLCalculationAtomicityTests' if finding == 'F21'
                      else 'tests.test_phase2_accounting_mysql' if finding == 'P2'
                      else 'tests.test_phase2_admin_mysql.Phase2AdminConcurrencyTests' if finding == 'P2A'
+                     else 'tests.test_phase2_price_ties_mysql.MySQLPriceTieTests' if finding == 'P2T'
                      else 'tests.test_review_s12_final_mysql')
             subprocess.run([sys.executable, '-W', 'error', '-m', 'unittest',
                             suite, '-v'],

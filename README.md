@@ -46,6 +46,13 @@ Use the manual acceptance list in `../MIGRATION.md`. No PHP runtime is used.
 
 ### Calculation currency contract
 
+Effective price selection uses quantity threshold descending, effective date
+descending, then **price-row ID descending**. The final key is the user-approved
+2026-11-30 rule for exact ties (SC06-D01), not a rule inferred from PHP. Deleted,
+future-dated, and above-quantity rows are excluded before ordering. This applies
+to live price resolution only: catalog changes never refresh a previously saved
+blank paper/material price or rewrite historical snapshots automatically.
+
 Persisted order and blank calculations are **RUB-only**. The `currency` argument
 on `calculate_order` and `calculate_blank` is retained for caller compatibility,
 but any value other than `RUB` raises `ValueError` before calculation or writes.

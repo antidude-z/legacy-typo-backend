@@ -510,7 +510,8 @@ def currency_rate(db: Session, source: str, target: str, on_date: date | None = 
 
 def resolve_price(db: Session, priceable_type: str, priceable_id: int, quantity: int = 0, on_date: date | None = None, currency: str = "RUB") -> dict:
     effective = on_date or date.today()
-    price = db.scalar(select(Price).where(Price.priceable_type == priceable_type, Price.priceable_id == priceable_id, Price.deleted_at.is_(None), Price.actual_since <= effective, Price.actual_from <= quantity).order_by(Price.actual_from.desc(), Price.actual_since.desc()))
+    # SC06-D01: user-approved newest-row winner only for exact threshold/date ties.
+    price = db.scalar(select(Price).where(Price.priceable_type == priceable_type, Price.priceable_id == priceable_id, Price.deleted_at.is_(None), Price.actual_since <= effective, Price.actual_from <= quantity).order_by(Price.actual_from.desc(), Price.actual_since.desc(), Price.id.desc()))
     if price is None:
         return {"amount": Decimal("0"), "currency": currency, "source_currency": None, "rate": Decimal("1"), "found": False}
     # Price::inCurrency() does not pass the historical price date to Rate::getRate().

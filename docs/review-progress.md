@@ -2131,3 +2131,28 @@ exhaustive combinations and human checks are not established by these representa
 workflows. No migration-ready or all-scenarios-accepted claim.
 
 Final2026-11-30: backend1353 tests in618.844s OK363 opt-in skips, warnings-as-errors (phase2e-backend-complete.err). Final added wide numeric test after discovery passes focused and final Docker:34 run per engine, OK4 inherited SQLite zero-date skips; all MySQL-specific cases execute. Full browser46 passed/1 default opt-in skip in1.7m; explicit registration1/1 in11.3s (phase2e-registration). Frontend33/33/build passed. Final focused4/4 includes linked PDF/XLS/employee and historical/wide/negative-reopening checks. No services/QA containers remain. Exact price tie business decision still required; all scenarios retain partial/blocked acceptance rather than inventing a rule. Representative local gap checks executed; no exhaustive-combination claim.
+
+## SC06-D01 approved deterministic pricing — 2026-11-30
+User explicitly approved Highest price-row ID wins (most recently added row).
+Legacy Price.scopeActual supplies threshold DESC and date DESC only; highest ID
+is now the approved third key, not a fabricated legacy requirement. Original
+pre-fix updated regression observed94001 instead of94002; retained above.
+resolve_price is the shared effective selector for APIs/catalog/current component
+pricing. Added Price.id DESC after existing priorities; currency/rate selection,
+manual/stored blank price and historical bytes unchanged. New tests exclude deleted,
+future and above-threshold rows; higher ID cannot override better threshold/date;
+new blank snapshots9, later exact-tie catalog11 resolves11 while saved blank remains9
+and read-only calculation paper cost stays90 for10 sheets. Direct price API selects
+highest eligible ID. No writes during lookup/preview, exact modeled-table equality.
+SQLite focused18/18; scenario06 batch26/26; owned MySQL P2T1/1 InnoDB and1/1
+MyISAM no skips; final preview assertion rechecked separately after initial run.
+Full browser46 passed/1 opt-in skip; frontend33/33+build passed. Full historical
+import reconciliation54 source tables preserved;11/11 historical/session cases
+in51.516s no skips; dump hash unchanged; owned container removed. Full backend
+result appended when complete. Local branch fix, no remote or working DB access.
+SC06-D01 no longer blocked by a business decision. Prior blocked rows retained as
+history, superseded by this explicit approval and retest. Production TLS/staff
+inventory, current banking/physical print and operational engine conversion/recovery
+remain human/environment gates. Broader exhaustive combinations are not claimed.
+
+SC06-D01 final retest: backend1359 tests in621.098s OK365 explicit opt-in skips (phase2f-backend.err); scenario06 26/26; additional currency/economy/deduction neighbors41/41. Latest API+preview assertions pass SQLite and P2T1/1 InnoDB1/1 MyISAM, no skips (phase2f-ties-complete.err). Browser46passed/1 default opt-in skip, frontend33/33 and build passed; historical11/11, source unchanged, container removed. Credential-free evidence updated in docs/phase2/historical-import-evidence.json. No production changes. Earlier exact-tie blockers superseded solely by explicit user policy approval.
