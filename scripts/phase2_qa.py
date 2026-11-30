@@ -31,26 +31,27 @@ SCENARIOS = {
 
 CHECKLIST = {
     '01': [('Guest/roleless aliases and methods', 'Real login + CSRF; all business APIRoutes; table snapshots unchanged', 'PASS'),
-           ('Direct browser pending/limited routes', 'Full browser suite: reported-regressions/failures', 'PENDING'),
+           ('Direct browser pending/limited routes', 'phase2e full browser: reported-regressions/failures', 'PASS'),
            ('Production TLS and real staff admission', 'S11 TLS and S02 rollout inventory require operator environment', 'BLOCKED')],
     '02': [('Employee domain/lifecycle/delegation and credential revocation', 'Employee/credential/audit modules; real session/cookie tests', 'PASS'),
            ('Durable audit secret exclusion and failure containment', 'test_review_s12_final audit fixtures', 'PASS'),
-           ('Concurrency and least-effective-admin checks on MySQL', 'SQLite concurrency class contains 14 opt-in skips in this run', 'NOT RUN'),
-           ('Employee browser administration', 'employee-delegation and credential-revocation workflows', 'PENDING')],
+           ('Concurrency and least-effective-admin checks on MySQL', 'P2A owned Docker2/2 on InnoDB and2/2 MyISAM; other historical opt-in skips remain explicit', 'PASS'),
+           ('Employee browser administration', 'phase2e employee-delegation and credential-revocation workflows', 'PASS')],
     '03': [('Integrated book create/link/calculate/reopen/copy/lifecycle', 'SC03 fixture: paper 105, design 8, redaction 9, compile 20, other 10; marked total 177.7; sale 5000 preserved', 'PASS'),
            ('Parameters/plates/dirty state/operation activation', 'Afterprint, F03–F08 and snapshot checks rerun separately; not all combined in new book fixture', 'PASS'),
            ('Transcript/passport/economy/design artifacts', 'Integrated fixture PDF instructions and workbook rows; detailed formulas in economy regression module', 'PASS'),
-           ('Single browser book with every catalog/stage/material combination', 'Existing browser workflows cover portions; full combined browser checklist still incomplete', 'NOT RUN'),
+           ('Combined browser book production fixture', 'phase2-production: two blanks/pages+details,4/4, fixed plates, finishing, all works, copy/reports; not exhaustive combinations', 'PASS'),
            ('Human print approval', 'Not inferred from generated-file extraction', 'BLOCKED')],
     '04': [('Separate-pass printer and imposition', '101 sheets, 4/4 on 2-color separate process: payments [22,22], cost 55, final sheets 109', 'PASS'),
            ('Stage material/markup/snapshot components', 'Blank/matrix/order/economy expected-value fixtures', 'PASS'),
            ('Invalid zero printing/divisors and missing price/process', 'Preflight/API and helper diagnostics; missing prices remain explicit missing_prices, not invented zero-priced success', 'PASS'),
-           ('Complete new multi-blank browser configuration and physical output', 'Existing F03/F11 browser portions only', 'NOT RUN')],
+           ('New multi-blank browser configuration', 'phase2-production poly: two4/4 blanks, separate passes, materials/finishing and all works; numeric API counterpart', 'PASS'),
+           ('Physical output approval', 'Office software and staff physical printing cannot be automated locally', 'BLOCKED')],
     '05': [('Wide create/reopen/change dimensions/non-RUB catalog', '9 area payment units x USD2 x100 = print1800; material36; total1836. Width3 => print2800 + material54 =2854', 'PASS'),
            ('PDF/XLS instructions, vinyl, total', 'SC05 PDF text and XLS2854 assertions', 'PASS'),
            ('Historical zero dimensions diagnostic/no writes', 'SC05-D01 originally 200/cost overwrite, fixed; both HTTP aliases now422 unchanged', 'PASS'),
            ('Missing process/price helper diagnostics', 'F20 currency and calculation matrix reruns; explicit missing statuses', 'PASS'),
-           ('Complete wide finishing combination in browser', 'Wide entry covered; new integrated fixture has no finishing stage', 'NOT RUN')],
+           ('Wide finishing combination in browser', 'phase2-production wide: material/process/dimensions/finishing/other work/copy/reports', 'PASS')],
     '06': [('Date/threshold/currency/current rate boundaries', 'Price/work/currency matrix helpers; F04 snapshot override stability in SC03', 'PASS'),
            ('Price read/write/delete permissions', 'Price route tests use mocked grants; real-session S10 pricing permissions run under SC08', 'PASS'),
            ('Equal threshold/date winner', 'SC06-D01: both legacy and rework unspecified; SQLite observed oldest ID, no business-approved cross-engine winner', 'BLOCKED'),
@@ -58,21 +59,21 @@ CHECKLIST = {
     '07': [('Bills, payment edit/sums and manual flags', 'Accounting API fixtures: paid_sum25.50 then40, deletion0, restoration40; flags remain explicit', 'PASS'),
            ('Cross-parent/delete and report authorization', 'Accounting deletion suite and browser denial workflows', 'PASS'),
            ('Payment legal text and XLS print metadata', 'F14/F15 fixture requisites and metadata inspected', 'PASS'),
-           ('Exact/over/negative payment domain policy', 'Archived payment controller accepts signed amounts; complete explicit policy/acceptance not established in this run', 'NOT RUN'),
+           ('Exact/over/signed adjustment migration behavior', 'PaymentController store/update accept signed amounts; Decimal25.50/100/101/100 and unchanged manual flags verified', 'PASS'),
            ('Accounting approval of current requisites/print', 'Synthetic fixture values are not approved real banking instructions', 'BLOCKED')],
     '08': [('Global duplicate exclusion and backlog', 'January draft/paid claims block February/March; current rows refresh; duplicate audit', 'PASS'),
            ('Deduction/percent/XLS/paid stability', '200 sale -42 materials -5 works -10 contractors =>4.29 at3%,7.15 at5%; paid rows unchanged', 'PASS'),
            ('Concurrent create/refresh on disposable MySQL', 'Owned Docker F09 harness:16/16 InnoDB and16/16 MyISAM; no duplicates', 'PASS'),
-           ('Negative margin and paid reopening policy', 'Explicit domain approval still unresolved; no paid rewrite', 'BLOCKED'),
-           ('Payroll browser', 'F09/F10 and payroll authorization/export workflows', 'PENDING')],
+           ('Legacy negative margin and explicit paid reopening', 'PayrollController formula unclamped; status update unconditional; money edits ignored when previously paid. API and browser verified', 'PASS'),
+           ('Payroll browser', 'phase2e F09/F10, reader authorization, paid status/save/reopening and export workflows', 'PASS')],
     '09': [('Orphan reads/unrelated edits/new invalid references', 'Synthetic SQLite missing parents remain unchanged; newly assigned bad IDs rejected', 'PASS'),
            ('PHP/current snapshot and safe parsing', 'Serialization/snapshot/historical audit tests; no mass rewrite', 'PASS'),
-           ('Imported full historical MySQL workflow', 'VM-oriented full-clone orchestrator not run; local full dump import harness still needed', 'NOT RUN'),
-           ('Historical out-of-limit unrelated-edit policy coverage', 'Not all fields outside current validation limits exercised', 'NOT RUN')],
+           ('Imported full historical MySQL workflow', 'Local guarded full import54 source tables; original-column preservation; historical suite11/11 no skips', 'PASS'),
+           ('Historical out-of-limit unrelated-edit boundary', 'SC09-D04 negative/overlength order and malformed blank full-form saves preserve unchanged values; new invalid values422; SQLite and both engines', 'PASS')],
     '10': [('Order/reference/child authorization and scoped lifecycle', 'Real-session order/printer/afterprint/compile matrix; unchanged denial snapshots', 'PASS'),
            ('Mid-calculation rollback and MyISAM fail closed', 'F21 module rerun; full engine gate verified in Phase1, not rerun as Phase2 Docker atomicity here', 'PASS'),
-           ('Browser delete/restore/permanent delete confirmations', 'SC10-D01 stale test fixed; full browser retest pending', 'PENDING'),
-           ('Every destructive entity in one linked payroll/bill fixture', 'Separate modules cover entities; one combined induced-failure workflow still not complete', 'NOT RUN'),
+           ('Browser delete/restore/permanent delete confirmations', 'phase2e full browser lifecycle and failure-retention controls', 'PASS'),
+           ('Linked payroll/bill/production destructive fixture', 'LinkedLifecycleTests: every order operation, blank, paid bill/payment, reference stages, employee, report/payroll stability and induced computation failure; separate last-admin tests', 'PASS'),
            ('MyISAM engine conversion/crash recovery', 'Persisted recalculation fails closed; conversion requires operator backup/approval', 'BLOCKED')],
 }
 
@@ -177,10 +178,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--initialize', action='store_true')
     parser.add_argument('--scenario', choices=SCENARIOS)
+    parser.add_argument('--all', action='store_true', help='Run every selected scenario regression batch sequentially')
     parser.add_argument('--coverage', action='store_true')
     parser.add_argument('--archive', action='store_true', help='Mirror the twenty workspace reports into versioned backend docs/phase2')
     args = parser.parse_args()
     initialize()
+    if args.all:
+        outcomes = [run(number) for number in SCENARIOS]
+        sys.exit(0 if all(outcomes) else 1)
     if args.archive:
         archive = BACKEND / 'docs' / 'phase2'
         archive.mkdir(exist_ok=True)

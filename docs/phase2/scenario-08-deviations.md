@@ -218,3 +218,190 @@ schema conversion or historical rewrite performed; Docker fixture containers rem
 Final full backend regression:1299 tests in579.773s, OK,344 opt-in skips; warnings-as-errors. Evidence phase2c-backend-final.err. Full suite included new boundary tests; final added malformed status/oversized ID cases also passed focused SQLite and final Docker rerun. No blanket scenario acceptance. All twenty reports archived; owned Docker/browser services cleaned up.
 
 2026-11-29 shared historical evidence: SC09-D03 full local import54 tables, all-original-column preservation across compatibility upgrades, repeated bootstrap accounts/grants/financial invariants,11/11 historical/session cases no skips. See scenario09 report and phase2d-fullclone-complete. This covers historical samples only; this scenario remains PARTIAL with prior NOT RUN/BLOCKED scope.
+
+### SC08-D03 — paid reopening API exists but browser blocks status control
+Archived PayrollController.update unconditionally assigns payroll_status; payrolls/
+edit.blade.php keeps status selector and save enabled when paid, disables money
+fields. API matches: explicit paid->calc allowed with edit_reports_payrolls;
+negative margin formula unclamped (sale100-material200 at3% =-3). Frontend
+canEditPayroll disables status/save for paid, making legacy transition inaccessible.
+Fix must separate status editing from money editing; paid reads/exports stay frozen,
+only explicit authorized transition enables subsequent draft refresh. No automatic
+reopening, new special grant, financial audit policy or historical paid rewrite.
+
+### Execution 2026-11-30T17:06:19+00:00
+
+backend 5e39111, frontend af0270e. Disposable fixtures only.
+
+The following are individually rerun regression checks selected for this scenario.
+They do not establish that every full-workflow step has been executed.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_admin_can_disable_peer_but_cannot_revoke_last_admin_grant` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_delegated_editor_can_manage_equal_or_weaker_role_and_credentials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_delegation_choices_creation_aliases_and_revocation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_domain_and_lifecycle_grants_are_both_required` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_last_admin_demotion_by_cli_and_repeated_matrix_revocation_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_privileged_target_and_self_role_change_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_profile_editor_cannot_reset_credentials_or_fire_equal_target` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_role_and_credential_escalation_require_explicit_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_roleless_and_reader_denials_preserve_every_table` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_security_admin_still_requires_sensitive_action_grants` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_self_delete_and_firing_are_rejected_without_changes` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_employee_authorization.EmployeeAuthorizationReviewTests.test_stronger_non_admin_target_is_protected_even_with_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_admin_can_disable_peer_but_cannot_revoke_last_admin_grant` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_concurrent_creates_claim_once_and_reuse_same_period` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_current_rows_refresh_keep_percent_and_release_ineligible_claims` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_delegated_editor_can_manage_equal_or_weaker_role_and_credentials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_delegation_choices_creation_aliases_and_revocation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_domain_and_lifecycle_grants_are_both_required` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_historical_duplicate_audit_and_draft_refusal_preserve_paid_snapshot` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_last_admin_demotion_by_cli_and_repeated_matrix_revocation_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_paid_and_unpaid_claims_block_new_period_and_backlog_remains_eligible` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_privileged_target_and_self_role_change_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_profile_editor_cannot_reset_credentials_or_fire_equal_target` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_role_and_credential_escalation_require_explicit_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_roleless_and_reader_denials_preserve_every_table` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_security_admin_still_requires_sensitive_action_grants` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_self_delete_and_firing_are_rejected_without_changes` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_stronger_non_admin_target_is_protected_even_with_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.DeductionAdapterTests.test_empty_malformed_and_nonfinite_values_do_not_crash` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.DeductionAdapterTests.test_known_snapshot_shapes_and_php_roundtrip` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.DeductionAdapterTests.test_multiple_iterations_list_stages_materials_and_no_summary_double_count` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.DeductionAdapterTests.test_review_minimal_reproduction_and_compilation_without_blanks` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_admin_can_disable_peer_but_cannot_revoke_last_admin_grant` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_concurrent_creates_claim_once_and_reuse_same_period` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_current_rows_refresh_keep_percent_and_release_ineligible_claims` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_delegated_editor_can_manage_equal_or_weaker_role_and_credentials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_delegation_choices_creation_aliases_and_revocation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_domain_and_lifecycle_grants_are_both_required` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_historical_duplicate_audit_and_draft_refusal_preserve_paid_snapshot` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_last_admin_demotion_by_cli_and_repeated_matrix_revocation_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_paid_and_unpaid_claims_block_new_period_and_backlog_remains_eligible` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_privileged_target_and_self_role_change_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_profile_editor_cannot_reset_credentials_or_fire_equal_target` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_role_and_credential_escalation_require_explicit_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_roleless_and_reader_denials_preserve_every_table` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_security_admin_still_requires_sensitive_action_grants` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_self_delete_and_firing_are_rejected_without_changes` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_claims.PayrollClaimTests.test_stronger_non_admin_target_is_protected_even_with_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_admin_can_disable_peer_but_cannot_revoke_last_admin_grant` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_concurrent_creates_claim_once_and_reuse_same_period` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_create_percent_edit_reopen_export_and_paid_preservation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_current_rows_refresh_keep_percent_and_release_ineligible_claims` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_delegated_editor_can_manage_equal_or_weaker_role_and_credentials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_delegation_choices_creation_aliases_and_revocation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_domain_and_lifecycle_grants_are_both_required` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_historical_duplicate_audit_and_draft_refusal_preserve_paid_snapshot` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_last_admin_demotion_by_cli_and_repeated_matrix_revocation_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_paid_and_unpaid_claims_block_new_period_and_backlog_remains_eligible` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_privileged_target_and_self_role_change_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_profile_editor_cannot_reset_credentials_or_fire_equal_target` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_real_calculation_snapshot_finishing_and_compilation_materials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_role_and_credential_escalation_require_explicit_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_roleless_and_reader_denials_preserve_every_table` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_security_admin_still_requires_sensitive_action_grants` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_self_delete_and_firing_are_rejected_without_changes` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll_deductions.PayrollDeductionTests.test_stronger_non_admin_target_is_protected_even_with_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll.PayrollTests.test_create_refreshes_eligible_orders_and_updates_percent` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll.PayrollTests.test_export_paid_snapshot_and_access_checks` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll.PayrollTests.test_paid_statement_is_immutable` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_payroll.PayrollTests.test_payroll_xls_export_contains_statement_rows_and_totals` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_s10_authorization.S10AuthorizationTests.test_first_employee_delete_and_revocation_follow_capabilities` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_s10_authorization.S10AuthorizationTests.test_main_options_and_production_diagnostics` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_s10_authorization.S10AuthorizationTests.test_matrix_admin_grant_revocation_and_unchanged_denials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_s10_authorization.S10AuthorizationTests.test_payroll_reader_cannot_mutate_and_revocation_is_immediate` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_s10_authorization.S10AuthorizationTests.test_pricing_individual_grants_revocation_and_capabilities` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_review_s10_authorization.S10AuthorizationTests.test_settings_individual_grant_and_revocation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_phase2_accounting.Phase2AccountingTests.test_deleted_bill_does_not_rewrite_paid_payroll_snapshot` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_phase2_accounting.Phase2AccountingTests.test_deleted_bill_releases_draft_claim_and_restore_reestablishes_eligibility` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_phase2_accounting.Phase2AccountingTests.test_invalid_payroll_edit_payloads_reject_without_writes` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_phase2_accounting.Phase2AccountingTests.test_mysql_zero_dates_flow_into_payroll_and_paid_exports` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | BLOCKED | BLOCKED | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_phase2_accounting.Phase2AccountingTests.test_mysql_zero_dates_render_without_mutation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | BLOCKED | BLOCKED | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_phase2_accounting.Phase2AccountingTests.test_partial_exact_over_and_signed_adjustment_preserve_manual_flags` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+| `tests.test_phase2_accounting.Phase2AccountingTests.test_valid_percent_only_edit_preserves_salary_and_rejects_foreign_rows` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 08` |
+
+Tests run: 83; failures: 0; errors: 0; skips: 2.
+
+Scenario status: **IN PROGRESS** pending full checklist coverage reconciliation.
+
+## Full checklist reconciliation — local Phase 2
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| Global duplicate exclusion and backlog | January draft/paid claims block February/March; current rows refresh; duplicate audit | scenarios.md scenario 08 | January draft/paid claims block February/March; current rows refresh; duplicate audit | PASS | phase2-sc08.err; named test sources; separate browser evidence below |
+| Deduction/percent/XLS/paid stability | 200 sale -42 materials -5 works -10 contractors =>4.29 at3%,7.15 at5%; paid rows unchanged | scenarios.md scenario 08 | 200 sale -42 materials -5 works -10 contractors =>4.29 at3%,7.15 at5%; paid rows unchanged | PASS | phase2-sc08.err; named test sources; separate browser evidence below |
+| Concurrent create/refresh on disposable MySQL | Owned Docker F09 harness:16/16 InnoDB and16/16 MyISAM; no duplicates | scenarios.md scenario 08 | Owned Docker F09 harness:16/16 InnoDB and16/16 MyISAM; no duplicates | PASS | phase2-sc08.err; named test sources; separate browser evidence below |
+| Legacy negative margin and explicit paid reopening | PayrollController formula unclamped; status update unconditional; money edits ignored when previously paid. API and browser verified | scenarios.md scenario 08 | PayrollController formula unclamped; status update unconditional; money edits ignored when previously paid. API and browser verified | PASS | phase2-sc08.err; named test sources; separate browser evidence below |
+| Payroll browser | phase2e F09/F10, reader authorization, paid status/save/reopening and export workflows | scenarios.md scenario 08 | phase2e F09/F10, reader authorization, paid status/save/reopening and export workflows | PASS | phase2-sc08.err; named test sources; separate browser evidence below |
+
+**Outcome: PARTIAL / IN PROGRESS**, not scenario acceptance. Executed checks above are evidence, not substitutes for unrun scope. No unexpected shared-data mutation observed. No working DB/VM was used.
+
+## Phase2 legacy-rule and remaining-workflow execution — 2026-11-30
+Baseline backend5e39111/frontendaf0270e. Both repositories on local fix branch;
+backend prior local branch renamed archive/mysql-runtime to avoid Git refs conflict.
+No remote branch changed. Read legacy Price/Rate/Payroll/Payment/Order controllers,
+payroll Blade and production calculators; rules recorded in docs/phase2/
+legacy-business-rules.md. No PHP execution, VM access, source-dump modification,
+engine conversion, push or deployment.
+
+Legacy establishes signed payments, no automatic bill flags, unclamped negative
+commission and explicit paid->calc payroll status transition. Exact price ties
+remain unspecified after date/threshold ordering; no approved ID winner inferred.
+Human approval, production TLS/staff inventory and recovery gates cannot be derived
+from PHP. Such blocked requirements remain blocked, not falsely called complete.
+
+SC09-D04 reproduced422 on unchanged historical full-form values. Validators now
+exclude semantically unchanged historical scalars; blank production recalculates
+plates only when production values actually change. Overlength title/format/volume,
+negative printing/total and malformed imposition survive unrelated saves; changed
+invalid values still422. SQLite and owned MySQL InnoDB/MyISAM tested. Owned MySQL
+fixture widens only its temporary text columns to represent imported old schemas;
+initial strict-schema insertion failure retained in phase2e-mysql.err.
+SC08-D03 corrected UI to allow explicit paid status/save by payroll editors while
+paid salary/percent remain disabled until reopening saved. API already followed
+legacy unconditional status rule, preserving paid monetary inputs on transition.
+Negative sale100-material200 at3% gives-3; source sale300 does not affect paid reads;
+explicit reopen refreshes commission3, salary10 preserved. Reader still403.
+
+All ten selected scenario batches rerun using scripts.phase2_qa --all:
+01:27/0skip,02:44/14skip,03:179/0,04:59/0,05:20/0,06:25/0,
+07:29/2skip,08:83/2skip,09:16/0,10:101/0. All OK; skips remain explicit.
+These counts include inherited regression classes and are not blanket acceptance.
+Fresh Docker P2A last-admin concurrency2/2 each engine; F09 payroll claims16/16
+each; F21 atomicity20/20 InnoDB,19passed/1 rollback-only skip MyISAM. P2 completion
+suite includes historical full-form and negative/reopen checks, not just SQLite.
+
+New browser phase2-production.spec.js creates book/poly/wide from UI: multi-blank
+4/4, pages+details imposition, fixed plates, stored paper/material price, selected
+printer/process, parameterized finishing/materials, design/redaction/compilation
+and other work, reload/copy/transcript/passport/economy. Final strengthened3/3 pass.
+Full browser46 passed/1 opt-in skip before final operation-tab strengthening;
+focused final3/3 covers it. Earlier wide failures were fixture missing process and
+wrong wide report alias, retained in phase2e-browser-focused/retest logs. F10 old
+assertion expected disabled save on paid; now asserts paid money disabled with
+status enabled per legacy, reader denial unchanged. Frontend33/33 and build passed.
+
+LinkedLifecycleTests combines every order child, bill/payment, paid payroll,
+references and employee. Domain-delete denials assert every modeled table unchanged;
+soft delete/restore preserve links and paid snapshots; permanent child deletion is
+explicit; induced computation failure preserves old costs/snapshot. Exact components:
+print16,paper126,afterprint30,design8,redaction9,other10; PDF stage/material text and
+XLS126 checked. Separate wide preview:afterprint6,print4,material48,finishing material
+breakdown8, sale3000 unchanged. Final focused30 neighboring checks passed before
+last explicit PDF/employee additions, which independently passed.
+
+Full original historical import repeated:54 source tables preserved across8
+compatibility migrations, repeat bootstrap protected financial/account/grant
+invariants unchanged;11/11 historical/session tests in53.782s, no skips, source hash
+unchanged and container removed (phase2e-fullclone). First backend full run1353 in
+642.922s OK363 opt-in skips; final full run result follows. Additional final fixture
+assertions are covered by focused runs even if added after discovery.
+
+Remaining: SC06-D01 exact-price tie decision; production S02 inventory/S11 TLS;
+current banking/physical print approval; engine conversion/recovery approval. Broader
+exhaustive combinations and human checks are not established by these representative
+workflows. No migration-ready or all-scenarios-accepted claim.
+
+Final2026-11-30: backend1353 tests in618.844s OK363 opt-in skips, warnings-as-errors (phase2e-backend-complete.err). Final added wide numeric test after discovery passes focused and final Docker:34 run per engine, OK4 inherited SQLite zero-date skips; all MySQL-specific cases execute. Full browser46 passed/1 default opt-in skip in1.7m; explicit registration1/1 in11.3s (phase2e-registration). Frontend33/33/build passed. Final focused4/4 includes linked PDF/XLS/employee and historical/wide/negative-reopening checks. No services/QA containers remain. Exact price tie business decision still required; all scenarios retain partial/blocked acceptance rather than inventing a rule. Representative local gap checks executed; no exhaustive-combination claim.

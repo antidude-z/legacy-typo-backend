@@ -218,3 +218,121 @@ workflows, historic out-of-limit edits, SC06 tie policy, payment/margin/reopenin
 approval, S02 rollout inventory, S11 TLS, banking and physical-print gates remain.
 
 Final regression 2026-11-29: backend1302 tests in590.929s, OK344 opt-in skips, warnings-as-errors (phase2d-backend.err). Focused final23/23; historical full-clone11/11 no skips; browser43 passed/1 opt-in skip; frontend32/32 and build passed. Full backend started before final fixture-scope tweaks; final full-clone includes those. Credential-free source-count/digest/engine/test evidence retained in docs/phase2/historical-import-evidence.json. All20 report pairs' files archived byte-identically, owned Docker/browser services stopped. Local-only increment; Phase2 still partial.
+
+### SC09-D04 — full-form unrelated edits reject unchanged historical limits
+Baseline5e39111 on local fix. Real-session SQLite order96001 with historical
+printing-12,total-5,format/volume60 chars; blank title60 chars. PUT unrelated title
+plus unchanged form values returns422 invalid_order_amount. Required preservation
+in review F18 and scenario09: accept numerically/textually unchanged historical
+scalars while validating genuinely changed/new values. No normalization, truncation
+or forced financial repair; recalculation may diagnose invalid production inputs.
+Regression test_phase2_completion.HistoricalLimitsTests reproduced422 before fix.
+
+### Execution 2026-11-30T17:07:19+00:00
+
+backend 5e39111, frontend af0270e. Disposable fixtures only.
+
+The following are individually rerun regression checks selected for this scenario.
+They do not establish that every full-workflow step has been executed.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| `tests.test_orphan_preservation.OrphanPreservationTests.test_bill_preserves_old_missing_parents_but_rejects_new_orphans` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_orphan_preservation.OrphanPreservationTests.test_customer_preserves_missing_group_without_accepting_new_orphans` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_orphan_preservation.OrphanPreservationTests.test_order_and_blank_reads_and_unrelated_edit_preserve_ids` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_calculation_response_and_report_adapter_keep_every_component` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_legacy_and_early_snapshots_are_read_without_mutation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_material_adapter_keeps_afterprint_units_and_compilation_once` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_calculation_snapshot.CalculationSnapshotTests.test_v2_print_iterations_are_not_reduced_to_the_last_run` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_non_finite_values_are_rejected` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_objects_references_truncated_and_oversized_arrays_rejected` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_safe_roundtrip_with_russian_text_and_nested_arrays` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_php_serialization.PhpSerializationTests.test_scalar_array_and_utf8_byte_lengths` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_historical_audit.HistoricalAuditTests.test_audit_is_read_only_and_reports_calc_details` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_historical_audit.HistoricalAuditTests.test_audit_reports_customer_payer_associations_without_mutating_them` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_historical_audit.HistoricalAuditTests.test_audit_reports_payroll_snapshots_and_eligibility_integrity` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_validate_import.ImportValidationTests.test_clean_import_is_valid` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+| `tests.test_validate_import.ImportValidationTests.test_foreign_key_violation_is_reported` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.phase2_qa --scenario 09` |
+
+Tests run: 16; failures: 0; errors: 0; skips: 0.
+
+Scenario status: **IN PROGRESS** pending full checklist coverage reconciliation.
+
+## Full checklist reconciliation — local Phase 2
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| Orphan reads/unrelated edits/new invalid references | Synthetic SQLite missing parents remain unchanged; newly assigned bad IDs rejected | scenarios.md scenario 09 | Synthetic SQLite missing parents remain unchanged; newly assigned bad IDs rejected | PASS | phase2-sc09.err; named test sources; separate browser evidence below |
+| PHP/current snapshot and safe parsing | Serialization/snapshot/historical audit tests; no mass rewrite | scenarios.md scenario 09 | Serialization/snapshot/historical audit tests; no mass rewrite | PASS | phase2-sc09.err; named test sources; separate browser evidence below |
+| Imported full historical MySQL workflow | Local guarded full import54 source tables; original-column preservation; historical suite11/11 no skips | scenarios.md scenario 09 | Local guarded full import54 source tables; original-column preservation; historical suite11/11 no skips | PASS | phase2-sc09.err; named test sources; separate browser evidence below |
+| Historical out-of-limit unrelated-edit boundary | SC09-D04 negative/overlength order and malformed blank full-form saves preserve unchanged values; new invalid values422; SQLite and both engines | scenarios.md scenario 09 | SC09-D04 negative/overlength order and malformed blank full-form saves preserve unchanged values; new invalid values422; SQLite and both engines | PASS | phase2-sc09.err; named test sources; separate browser evidence below |
+
+**Outcome: PARTIAL / IN PROGRESS**, not scenario acceptance. Executed checks above are evidence, not substitutes for unrun scope. No unexpected shared-data mutation observed. No working DB/VM was used.
+
+## Phase2 legacy-rule and remaining-workflow execution — 2026-11-30
+Baseline backend5e39111/frontendaf0270e. Both repositories on local fix branch;
+backend prior local branch renamed archive/mysql-runtime to avoid Git refs conflict.
+No remote branch changed. Read legacy Price/Rate/Payroll/Payment/Order controllers,
+payroll Blade and production calculators; rules recorded in docs/phase2/
+legacy-business-rules.md. No PHP execution, VM access, source-dump modification,
+engine conversion, push or deployment.
+
+Legacy establishes signed payments, no automatic bill flags, unclamped negative
+commission and explicit paid->calc payroll status transition. Exact price ties
+remain unspecified after date/threshold ordering; no approved ID winner inferred.
+Human approval, production TLS/staff inventory and recovery gates cannot be derived
+from PHP. Such blocked requirements remain blocked, not falsely called complete.
+
+SC09-D04 reproduced422 on unchanged historical full-form values. Validators now
+exclude semantically unchanged historical scalars; blank production recalculates
+plates only when production values actually change. Overlength title/format/volume,
+negative printing/total and malformed imposition survive unrelated saves; changed
+invalid values still422. SQLite and owned MySQL InnoDB/MyISAM tested. Owned MySQL
+fixture widens only its temporary text columns to represent imported old schemas;
+initial strict-schema insertion failure retained in phase2e-mysql.err.
+SC08-D03 corrected UI to allow explicit paid status/save by payroll editors while
+paid salary/percent remain disabled until reopening saved. API already followed
+legacy unconditional status rule, preserving paid monetary inputs on transition.
+Negative sale100-material200 at3% gives-3; source sale300 does not affect paid reads;
+explicit reopen refreshes commission3, salary10 preserved. Reader still403.
+
+All ten selected scenario batches rerun using scripts.phase2_qa --all:
+01:27/0skip,02:44/14skip,03:179/0,04:59/0,05:20/0,06:25/0,
+07:29/2skip,08:83/2skip,09:16/0,10:101/0. All OK; skips remain explicit.
+These counts include inherited regression classes and are not blanket acceptance.
+Fresh Docker P2A last-admin concurrency2/2 each engine; F09 payroll claims16/16
+each; F21 atomicity20/20 InnoDB,19passed/1 rollback-only skip MyISAM. P2 completion
+suite includes historical full-form and negative/reopen checks, not just SQLite.
+
+New browser phase2-production.spec.js creates book/poly/wide from UI: multi-blank
+4/4, pages+details imposition, fixed plates, stored paper/material price, selected
+printer/process, parameterized finishing/materials, design/redaction/compilation
+and other work, reload/copy/transcript/passport/economy. Final strengthened3/3 pass.
+Full browser46 passed/1 opt-in skip before final operation-tab strengthening;
+focused final3/3 covers it. Earlier wide failures were fixture missing process and
+wrong wide report alias, retained in phase2e-browser-focused/retest logs. F10 old
+assertion expected disabled save on paid; now asserts paid money disabled with
+status enabled per legacy, reader denial unchanged. Frontend33/33 and build passed.
+
+LinkedLifecycleTests combines every order child, bill/payment, paid payroll,
+references and employee. Domain-delete denials assert every modeled table unchanged;
+soft delete/restore preserve links and paid snapshots; permanent child deletion is
+explicit; induced computation failure preserves old costs/snapshot. Exact components:
+print16,paper126,afterprint30,design8,redaction9,other10; PDF stage/material text and
+XLS126 checked. Separate wide preview:afterprint6,print4,material48,finishing material
+breakdown8, sale3000 unchanged. Final focused30 neighboring checks passed before
+last explicit PDF/employee additions, which independently passed.
+
+Full original historical import repeated:54 source tables preserved across8
+compatibility migrations, repeat bootstrap protected financial/account/grant
+invariants unchanged;11/11 historical/session tests in53.782s, no skips, source hash
+unchanged and container removed (phase2e-fullclone). First backend full run1353 in
+642.922s OK363 opt-in skips; final full run result follows. Additional final fixture
+assertions are covered by focused runs even if added after discovery.
+
+Remaining: SC06-D01 exact-price tie decision; production S02 inventory/S11 TLS;
+current banking/physical print approval; engine conversion/recovery approval. Broader
+exhaustive combinations and human checks are not established by these representative
+workflows. No migration-ready or all-scenarios-accepted claim.
+
+Final2026-11-30: backend1353 tests in618.844s OK363 opt-in skips, warnings-as-errors (phase2e-backend-complete.err). Final added wide numeric test after discovery passes focused and final Docker:34 run per engine, OK4 inherited SQLite zero-date skips; all MySQL-specific cases execute. Full browser46 passed/1 default opt-in skip in1.7m; explicit registration1/1 in11.3s (phase2e-registration). Frontend33/33/build passed. Final focused4/4 includes linked PDF/XLS/employee and historical/wide/negative-reopening checks. No services/QA containers remain. Exact price tie business decision still required; all scenarios retain partial/blocked acceptance rather than inventing a rule. Representative local gap checks executed; no exhaustive-combination claim.

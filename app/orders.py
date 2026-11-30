@@ -425,8 +425,25 @@ def validate_order_references(db: Session, values: dict, existing: Order | None 
             raise ValueError('invalid_manager_reference')
 
 
-def validate_order_values(values: dict) -> None:
+def unchanged_historical(value, old):
+    """Compare API scalar encodings without coercing or rewriting stored history."""
+    if isinstance(value, bool) != isinstance(old, bool):
+        return False
+    if value == old:
+        return True
+    if isinstance(old, (Decimal, int)) and not isinstance(value, bool):
+        try:
+            return _decimal(value) == old
+        except (ValueError, TypeError, ArithmeticError):
+            return False
+    return False
+
+
+def validate_order_values(values: dict, existing: Order | None = None) -> None:
     """Validate storage ranges independently of client-side form controls."""
+    if existing is not None:
+        values = {key: value for key, value in values.items()
+                  if not hasattr(existing, key) or not unchanged_historical(value, getattr(existing, key))}
     if 'title' in values and (not isinstance(values['title'], str) or not values['title'].strip() or len(values['title']) > 100):
         raise ValueError('invalid_order_title')
     if 'format' in values and values['format'] is not None and len(str(values['format'])) > 50:
@@ -445,7 +462,7 @@ def validate_order_values(values: dict) -> None:
 
 def validate_blank_references(db: Session, payload: dict, order_type: str, existing: Blank | None = None) -> None:
     """Validate printer/process/material relationships at the blank boundary."""
-    if 'title' in payload and (not isinstance(payload['title'], str) or not payload['title'].strip() or len(payload['title']) > 50):
+    if 'title' in payload and not (existing is not None and payload['title'] == existing.title) and (not isinstance(payload['title'], str) or not payload['title'].strip() or len(payload['title']) > 50):
         raise ValueError('invalid_blank_title')
     def identity(field):
         raw = payload.get(field, getattr(existing, field, None) if existing else None)

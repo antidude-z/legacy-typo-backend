@@ -34,7 +34,7 @@ from .config import PUBLIC_REGISTRATION_ENABLED
 from .order_authorization import order_capabilities
 from .admin_safety import security_writer
 from .blank_afterprints import normalize_afterprints
-from .orders import activate_operation_markup, MARKUP_TYPES
+from .orders import activate_operation_markup, MARKUP_TYPES, unchanged_historical
 from .other_work import save_other_work, serialize_other_work
 from .credentials import revoke_credentials
 from .auth_abuse import AuthBodyLimitMiddleware, guard as guard_auth_abuse
@@ -739,15 +739,11 @@ def order_update(order_id: int, request: Request, payload: dict, db: Session = D
     original = {"status_id": item.status_id, "user_id": item.user_id, "printing": item.printing, "total": item.total}
     values = payload.get("order", payload)
     try:
-        validate_order_values(values)
+        validate_order_values(values, item)
         validate_order_references(db, values, item)
         parsed_amounts = {field: _decimal(values[field]) for field in ("width", "height", "total") if field in values}
         parsed_dates = {field: datetime.strptime(values[field], '%Y-%m-%d').date() if values[field] else None
                         for field in ('order_date', 'prod_date', 'deadline') if field in values}
-        if 'printing' in values and (isinstance(values['printing'], bool) or not str(values['printing']).isdigit() or int(values['printing']) <= 0):
-            raise ValueError('invalid_printing')
-        if any(not amount.is_finite() or amount < 0 for amount in parsed_amounts.values()):
-            raise ValueError('invalid_amount')
         markups = values.get('markups', [])
         allowed_markups = set(MARKUP_TYPES.get(item.order_type, MARKUP_TYPES['poly'])) | set(db.scalars(
             select(OrderMarkup.markup_type).where(OrderMarkup.order_id == order_id, OrderMarkup.deleted_at.is_(None))))
@@ -1181,7 +1177,9 @@ def blank_update(order_id: int, blank_id: int, request: Request, payload: dict, 
         payload = normalize_blank_price(db, payload, order.order_type if order else "poly", item)
     except ValueError as error:
         return JSONResponse({"error": str(error), "message": str(error)}, status_code=422)
-    if any(field in payload for field in ("colors_front", "colors_back", "details_per_sheet", "pages_per_sheet", "details_per_blank", "different_details", "cutting", "width", "height", "plates", "self_print", "fix_plates")):
+    production_fields = ("colors_front", "colors_back", "details_per_sheet", "pages_per_sheet", "details_per_blank", "different_details", "cutting", "width", "height", "plates", "self_print", "fix_plates")
+    stored_blank = serialize_blank(item)
+    if any(field in payload and not unchanged_historical(payload[field], stored_blank.get(field)) for field in production_fields):
         try:
             afterprints = payload.get('afterprints')
             payload = normalize_blank_production({**serialize_blank(item), **payload}, order.order_type if order else "poly")

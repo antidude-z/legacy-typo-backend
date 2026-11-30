@@ -55,6 +55,8 @@ def main():
         if db.scalar(select(Prepress).where(Prepress.title == 'Browser prepress')) is None:
             db.add(Prepress(title='Browser prepress'))
         if not args.mysql_clone:
+            from tests.phase2_production_fixture import seed_production_references
+            seed_production_references(db)
             from tests.test_snapshot_acceptance import seed_snapshot_order
             seed_snapshot_order(db)
             from datetime import date

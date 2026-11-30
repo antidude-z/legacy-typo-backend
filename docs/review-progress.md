@@ -2063,3 +2063,71 @@ workflows, historic out-of-limit edits, SC06 tie policy, payment/margin/reopenin
 approval, S02 rollout inventory, S11 TLS, banking and physical-print gates remain.
 
 Final regression 2026-11-29: backend1302 tests in590.929s, OK344 opt-in skips, warnings-as-errors (phase2d-backend.err). Focused final23/23; historical full-clone11/11 no skips; browser43 passed/1 opt-in skip; frontend32/32 and build passed. Full backend started before final fixture-scope tweaks; final full-clone includes those. Credential-free source-count/digest/engine/test evidence retained in docs/phase2/historical-import-evidence.json. All20 report pairs' files archived byte-identically, owned Docker/browser services stopped. Local-only increment; Phase2 still partial.
+
+## Phase2 legacy-rule and remaining-workflow execution — 2026-11-30
+Baseline backend5e39111/frontendaf0270e. Both repositories on local fix branch;
+backend prior local branch renamed archive/mysql-runtime to avoid Git refs conflict.
+No remote branch changed. Read legacy Price/Rate/Payroll/Payment/Order controllers,
+payroll Blade and production calculators; rules recorded in docs/phase2/
+legacy-business-rules.md. No PHP execution, VM access, source-dump modification,
+engine conversion, push or deployment.
+
+Legacy establishes signed payments, no automatic bill flags, unclamped negative
+commission and explicit paid->calc payroll status transition. Exact price ties
+remain unspecified after date/threshold ordering; no approved ID winner inferred.
+Human approval, production TLS/staff inventory and recovery gates cannot be derived
+from PHP. Such blocked requirements remain blocked, not falsely called complete.
+
+SC09-D04 reproduced422 on unchanged historical full-form values. Validators now
+exclude semantically unchanged historical scalars; blank production recalculates
+plates only when production values actually change. Overlength title/format/volume,
+negative printing/total and malformed imposition survive unrelated saves; changed
+invalid values still422. SQLite and owned MySQL InnoDB/MyISAM tested. Owned MySQL
+fixture widens only its temporary text columns to represent imported old schemas;
+initial strict-schema insertion failure retained in phase2e-mysql.err.
+SC08-D03 corrected UI to allow explicit paid status/save by payroll editors while
+paid salary/percent remain disabled until reopening saved. API already followed
+legacy unconditional status rule, preserving paid monetary inputs on transition.
+Negative sale100-material200 at3% gives-3; source sale300 does not affect paid reads;
+explicit reopen refreshes commission3, salary10 preserved. Reader still403.
+
+All ten selected scenario batches rerun using scripts.phase2_qa --all:
+01:27/0skip,02:44/14skip,03:179/0,04:59/0,05:20/0,06:25/0,
+07:29/2skip,08:83/2skip,09:16/0,10:101/0. All OK; skips remain explicit.
+These counts include inherited regression classes and are not blanket acceptance.
+Fresh Docker P2A last-admin concurrency2/2 each engine; F09 payroll claims16/16
+each; F21 atomicity20/20 InnoDB,19passed/1 rollback-only skip MyISAM. P2 completion
+suite includes historical full-form and negative/reopen checks, not just SQLite.
+
+New browser phase2-production.spec.js creates book/poly/wide from UI: multi-blank
+4/4, pages+details imposition, fixed plates, stored paper/material price, selected
+printer/process, parameterized finishing/materials, design/redaction/compilation
+and other work, reload/copy/transcript/passport/economy. Final strengthened3/3 pass.
+Full browser46 passed/1 opt-in skip before final operation-tab strengthening;
+focused final3/3 covers it. Earlier wide failures were fixture missing process and
+wrong wide report alias, retained in phase2e-browser-focused/retest logs. F10 old
+assertion expected disabled save on paid; now asserts paid money disabled with
+status enabled per legacy, reader denial unchanged. Frontend33/33 and build passed.
+
+LinkedLifecycleTests combines every order child, bill/payment, paid payroll,
+references and employee. Domain-delete denials assert every modeled table unchanged;
+soft delete/restore preserve links and paid snapshots; permanent child deletion is
+explicit; induced computation failure preserves old costs/snapshot. Exact components:
+print16,paper126,afterprint30,design8,redaction9,other10; PDF stage/material text and
+XLS126 checked. Separate wide preview:afterprint6,print4,material48,finishing material
+breakdown8, sale3000 unchanged. Final focused30 neighboring checks passed before
+last explicit PDF/employee additions, which independently passed.
+
+Full original historical import repeated:54 source tables preserved across8
+compatibility migrations, repeat bootstrap protected financial/account/grant
+invariants unchanged;11/11 historical/session tests in53.782s, no skips, source hash
+unchanged and container removed (phase2e-fullclone). First backend full run1353 in
+642.922s OK363 opt-in skips; final full run result follows. Additional final fixture
+assertions are covered by focused runs even if added after discovery.
+
+Remaining: SC06-D01 exact-price tie decision; production S02 inventory/S11 TLS;
+current banking/physical print approval; engine conversion/recovery approval. Broader
+exhaustive combinations and human checks are not established by these representative
+workflows. No migration-ready or all-scenarios-accepted claim.
+
+Final2026-11-30: backend1353 tests in618.844s OK363 opt-in skips, warnings-as-errors (phase2e-backend-complete.err). Final added wide numeric test after discovery passes focused and final Docker:34 run per engine, OK4 inherited SQLite zero-date skips; all MySQL-specific cases execute. Full browser46 passed/1 default opt-in skip in1.7m; explicit registration1/1 in11.3s (phase2e-registration). Frontend33/33/build passed. Final focused4/4 includes linked PDF/XLS/employee and historical/wide/negative-reopening checks. No services/QA containers remain. Exact price tie business decision still required; all scenarios retain partial/blocked acceptance rather than inventing a rule. Representative local gap checks executed; no exhaustive-combination claim.

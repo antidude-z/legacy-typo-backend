@@ -35,3 +35,12 @@ No acceptance claim for NOT RUN/BLOCKED scope; full historical import next.
 | SC08-D02 | verified | Lenient read parser used for edits | app/payroll.py | invalid payroll payload / partial edit regression and SC08 browser check | SQLite, both engines, browser passed | Full scenario remains partial |
 
 Final full backend regression:1299 tests in579.773s, OK,344 opt-in skips; warnings-as-errors. Evidence phase2c-backend-final.err. Full suite included new boundary tests; final added malformed status/oversized ID cases also passed focused SQLite and final Docker rerun. No blanket scenario acceptance. All twenty reports archived; owned Docker/browser services cleaned up.
+| SC08-D03 | in progress | One capability conflates paid money and status editing | Pending Payroll.svelte | LegacyPayrollRulesTests + browser | API negative/reopen passes; UI source-confirmed mismatch | Separate status capability; prove reader denial/paid freeze |
+
+- 2026-11-30T17:06:19+00:00: selected regression checks executed on backend 5e39111, frontend af0270e. 83 run, 0 failing, 2 skipped. Full workflow remains in progress; see paired report for per-check evidence.
+
+2026-11-30: representative remaining local checks rerun, original observations retained; see paired legacy-rule execution section for exact scope/results/limitations. Shared SC09-D04 historical save and SC08-D03 status UI fixes owned in09/08. All scenario batch regressions pass; full acceptance remains partial with explicit business/operational gates.
+
+| SC08-D03 | verified locally | Paid status UI conflated status and money edits | Payroll.svelte; payrollCapabilities.js | LegacyPayrollRulesTests, phase2-accounting browser | explicit reopen works, paid money frozen, reader403 | No new approval/audit policy inferred |
+
+Final2026-11-30: backend1353 tests in618.844s OK363 opt-in skips, warnings-as-errors (phase2e-backend-complete.err). Final added wide numeric test after discovery passes focused and final Docker:34 run per engine, OK4 inherited SQLite zero-date skips; all MySQL-specific cases execute. Full browser46 passed/1 default opt-in skip in1.7m; explicit registration1/1 in11.3s (phase2e-registration). Frontend33/33/build passed. Final focused4/4 includes linked PDF/XLS/employee and historical/wide/negative-reopening checks. No services/QA containers remain. Exact price tie business decision still required; all scenarios retain partial/blocked acceptance rather than inventing a rule. Representative local gap checks executed; no exhaustive-combination claim.
