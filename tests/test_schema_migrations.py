@@ -2,7 +2,7 @@ import unittest
 
 from sqlalchemy import create_engine, inspect, text
 
-from app.schema import MIGRATIONS, MIGRATION_TABLE, apply_migrations, migration_status
+from app.infrastructure.schema import MIGRATIONS, MIGRATION_TABLE, apply_migrations, migration_status
 
 
 class SchemaMigrationTests(unittest.TestCase):

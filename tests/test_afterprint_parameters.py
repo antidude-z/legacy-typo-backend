@@ -1,8 +1,8 @@
 """F05 API/storage regressions on disposable SQLite with real sessions."""
 from sqlalchemy import select
 
-from app.models import Afterprint, AfterprintParameter, AfterprintParameterValue, Blank, BlankAfterprint, Order
-from app.orders import afterprint_count
+from app.infrastructure.models import Afterprint, AfterprintParameter, AfterprintParameterValue, Blank, BlankAfterprint, Order
+from app.orders.orders import afterprint_count
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 
@@ -84,7 +84,7 @@ class AfterprintParameterTests(EmployeeAuthorizationReviewTests):
         self.assertEqual(row.parameters, 'not decodable')
 
     def test_safe_decoder_rejects_objects_and_preserves_array_order(self):
-        from app.blank_afterprints import decode_parameters
+        from app.production.blank_afterprints import decode_parameters
         for raw in ['O:1:"X":0:{}', 'a:1:{i:1;O:1:"X":0:{}}', '{"20":{}}', '[true]', 'a:1:{i:1;s:2:"x";}']:
             with self.assertRaises(ValueError):
                 decode_parameters(raw)

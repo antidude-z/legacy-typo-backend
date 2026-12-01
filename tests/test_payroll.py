@@ -3,7 +3,7 @@ from datetime import date
 import xlrd
 
 from tests import test_reference_dictionaries as fixtures
-from app.models import Bill, Order, Payroll, PayrollOrder, User
+from app.infrastructure.models import Bill, Order, Payroll, PayrollOrder, User
 
 
 class PayrollTests(unittest.TestCase):

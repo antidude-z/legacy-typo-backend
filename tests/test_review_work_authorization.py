@@ -1,5 +1,5 @@
 """S03 work catalogs: real sessions and guarded disposable SQLite fixtures."""
-from app.models import Prepress, Redaction
+from app.infrastructure.models import Prepress, Redaction
 from tests import test_review_employee_authorization as fixtures
 
 

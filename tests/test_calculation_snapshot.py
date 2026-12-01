@@ -1,6 +1,6 @@
 import unittest
 
-from app.calculation_snapshot import normalize_snapshot, print_iterations, production_materials
+from app.orders.calculation_snapshot import normalize_snapshot, print_iterations, production_materials
 
 
 class CalculationSnapshotTests(unittest.TestCase):

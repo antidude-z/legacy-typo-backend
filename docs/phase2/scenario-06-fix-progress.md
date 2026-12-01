@@ -27,3 +27,7 @@ Final2026-11-30: backend1353 tests in618.844s OK363 opt-in skips, warnings-as-er
 | SC06-D01 | verified locally — user-approved rule | Highest ID after legacy threshold/date ordering | app/orders.py resolve_price; README; legacy-business-rules.md | PriceTieTests; exact-tie scenario; P2T both engines | SQLite/MySQL agree; existing snapshot9 remains paper90 after catalog11 | No tie-policy blocker; production approvals separate |
 
 SC06-D01 final retest: backend1359 tests in621.098s OK365 explicit opt-in skips (phase2f-backend.err); scenario06 26/26; additional currency/economy/deduction neighbors41/41. Latest API+preview assertions pass SQLite and P2T1/1 InnoDB1/1 MyISAM, no skips (phase2f-ties-complete.err). Browser46passed/1 default opt-in skip, frontend33/33 and build passed; historical11/11, source unchanged, container removed. Credential-free evidence updated in docs/phase2/historical-import-evidence.json. No production changes. Earlier exact-tie blockers superseded solely by explicit user policy approval.
+
+- 2026-12-01T07:04:41+00:00: selected regression checks executed on backend b275beb, frontend eae951c. 26 run, 0 failing, 0 skipped. Full workflow remains in progress; see paired report for per-check evidence.
+
+- 2026-12-01T07:05:06+00:00: selected regression checks executed on backend b275beb, frontend eae951c. 26 run, 0 failing, 0 skipped. Full workflow remains in progress; see paired report for per-check evidence.

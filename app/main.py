@@ -1,4 +1,4 @@
-from .clock import utc_now
+from app.shared.clock import utc_now
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -19,25 +19,25 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 from starlette.middleware.sessions import SessionMiddleware
 
-from .config import APP_URL, DATABASE_MODE, DATABASE_URL, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS, REMEMBER_DAYS, RESET_MAIL_DIR, RESET_MAIL_MODE, RESET_TOKEN_MINUTES, SESSION_COOKIE, SESSION_MINUTES, SESSION_SECRET, SESSION_SECURE
-from .db import Base, engine, get_db
-from .models import Action, Afterprint, AfterprintStage, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, Material, Option, OtherWork, Paper, PaperFormat, Prepress, Price, Printer, PrinterProcess, PrinterProcessStage, Redaction, Service, User, Order, OrderCompile, OrderMarkup, OrderOtherWork, OrderPrepress, OrderRedaction, PasswordReset
-from .navigation import build_navigation
-from .orders import _decimal, normalize_blank_price, normalize_blank_production, serialize_blank, blank_metadata, calculate_afterprint, calculate_blank, calculate_order, calculate_printer, calculation_input_errors, create_order, list_metadata, orders_query, resolve_price, serialize_history, serialize_order, serialize_order_detail, validate_blank_references, validate_order_references, validate_order_values
-from .payroll import register_payroll_routes
-from .csrf import CSRF_COOKIE, CSRFMiddleware, token_for_session
-from .bootstrap import initialize_database
-from .diagnostics import database_diagnostics
-from .config import PRODUCTION, LOGIN_LIMIT_DB
-from .login_limits import reserve_attempt, clear_attempts
-from .config import PUBLIC_REGISTRATION_ENABLED
-from .order_authorization import order_capabilities
-from .admin_safety import security_writer
-from .blank_afterprints import normalize_afterprints
-from .orders import activate_operation_markup, MARKUP_TYPES, unchanged_historical
-from .other_work import save_other_work, serialize_other_work
-from .credentials import revoke_credentials
-from .auth_abuse import AuthBodyLimitMiddleware, guard as guard_auth_abuse
+from app.infrastructure.config import APP_URL, DATABASE_MODE, DATABASE_URL, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS, REMEMBER_DAYS, RESET_MAIL_DIR, RESET_MAIL_MODE, RESET_TOKEN_MINUTES, SESSION_COOKIE, SESSION_MINUTES, SESSION_SECRET, SESSION_SECURE
+from app.infrastructure.db import Base, engine, get_db
+from app.infrastructure.models import Action, Afterprint, AfterprintStage, Blank, BlankAfterprint, BlankImagesetter, Compile, CompileStage, Material, Option, OtherWork, Paper, PaperFormat, Prepress, Price, Printer, PrinterProcess, PrinterProcessStage, Redaction, Service, User, Order, OrderCompile, OrderMarkup, OrderOtherWork, OrderPrepress, OrderRedaction, PasswordReset
+from app.shared.navigation import build_navigation
+from app.orders.orders import _decimal, normalize_blank_price, normalize_blank_production, serialize_blank, blank_metadata, calculate_afterprint, calculate_blank, calculate_order, calculate_printer, calculation_input_errors, create_order, list_metadata, orders_query, resolve_price, serialize_history, serialize_order, serialize_order_detail, validate_blank_references, validate_order_references, validate_order_values
+from app.accounting.payroll import register_payroll_routes
+from app.administration.csrf import CSRF_COOKIE, CSRFMiddleware, token_for_session
+from app.infrastructure.bootstrap import initialize_database
+from app.infrastructure.diagnostics import database_diagnostics
+from app.infrastructure.config import PRODUCTION, LOGIN_LIMIT_DB
+from app.administration.login_limits import reserve_attempt, clear_attempts
+from app.infrastructure.config import PUBLIC_REGISTRATION_ENABLED
+from app.orders.order_authorization import order_capabilities
+from app.administration.admin_safety import security_writer
+from app.production.blank_afterprints import normalize_afterprints
+from app.orders.orders import activate_operation_markup, MARKUP_TYPES, unchanged_historical
+from app.orders.other_work import save_other_work, serialize_other_work
+from app.administration.credentials import revoke_credentials
+from app.administration.auth_abuse import AuthBodyLimitMiddleware, guard as guard_auth_abuse
 
 
 def require_staff_admission(request: Request, db: Session = Depends(get_db)):
@@ -47,14 +47,14 @@ def require_staff_admission(request: Request, db: Session = Depends(get_db)):
         return
     user = current_user(request, db)
     if user is None:
-        from .security_audit import record_admission_denial
+        from app.administration.security_audit import record_admission_denial
         record_admission_denial(db, request, None)
         raise HTTPException(status_code=401, detail="unauthorized")
     if user.role is None or not user.role.permissions:
-        from .security_audit import record_admission_denial
+        from app.administration.security_audit import record_admission_denial
         record_admission_denial(db, request, user)
         raise HTTPException(status_code=403, detail="staff_approval_required")
-    from .order_authorization import require_order_action, require_order_resource
+    from app.orders.order_authorization import require_order_action, require_order_resource
     require_order_action(request, user)
     require_order_resource(request, user, db)
 
@@ -62,7 +62,7 @@ def require_staff_admission(request: Request, db: Session = Depends(get_db)):
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     initialize_database()
-    from .security_audit import initialize as initialize_security_audit
+    from app.administration.security_audit import initialize as initialize_security_audit
     with Session(engine) as db:
         initialize_security_audit(__import__('pathlib').Path(__import__('os').getenv('SECURITY_AUDIT_DB', '/app/data/security-audit.db')))
     yield
@@ -548,7 +548,7 @@ def password_reset(
         return _auth_error("Пароли должны совпадать и содержать минимум 6 символов.", {"password": "Неверный пароль."})
     user = db.scalar(select(User).where(User.email == email.strip().lower(), User.deleted_at.is_(None)))
     if not user: return _auth_error("Ссылка для сброса пароля недействительна.")
-    from .credentials import replace_password, discard_password_resets
+    from app.administration.credentials import replace_password, discard_password_resets
     discard_password_resets(db, user.email)
     replace_password(user, bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode())
     db.commit()
@@ -711,7 +711,7 @@ def order_detail(order_id: int, request: Request, db: Session = Depends(get_db))
     user = current_user(request, db)
     if user is None:
         return JSONResponse({"error": "unauthorized"}, status_code=401)
-    from .resource_reads import readable_resource
+    from app.shared.resource_reads import readable_resource
     item = readable_resource(db, user, Order, order_id)
     return {**serialize_order_detail(db, item, user.has_permission("view_trashed")),
             "permissions": order_capabilities(user, item)}
@@ -722,7 +722,7 @@ def order_history(order_id: int, request: Request, db: Session = Depends(get_db)
     user = current_user(request, db)
     if user is None:
         return JSONResponse({"error": "unauthorized"}, status_code=401)
-    from .resource_reads import readable_resource
+    from app.shared.resource_reads import readable_resource
     readable_resource(db, user, Order, order_id)
     return {"items": serialize_history(db, order_id)}
 
@@ -1339,32 +1339,32 @@ def blank_restore(order_id: int, blank_id: int, request: Request, db: Session = 
 
 # Resolve the user through this module at request time so dependency overrides
 # and the existing session authentication contract work for reference routes.
-from .permissions import register_permission_routes
+from app.administration.permissions import register_permission_routes
 register_permission_routes(app, lambda request, db: current_user(request, db))
-from .reference_dictionaries import register_reference_routes
+from app.production.reference_dictionaries import register_reference_routes
 register_reference_routes(app, lambda request, db: current_user(request, db))
-from .reference_printers import register_printer_routes
-from .printer_children import register_printer_child_routes
+from app.production.reference_printers import register_printer_routes
+from app.production.printer_children import register_printer_child_routes
 register_printer_child_routes(app, lambda request, db: current_user(request, db))
 register_printer_routes(app, lambda request, db: current_user(request, db))
-from .reference_inventory import register_inventory_routes
-from .reference_afterprints import register_afterprint_routes
+from app.production.reference_inventory import register_inventory_routes
+from app.production.reference_afterprints import register_afterprint_routes
 register_afterprint_routes(app, lambda request, db: current_user(request, db))
-from .reference_compiles import register_compile_routes
+from app.orders.reference_compiles import register_compile_routes
 register_compile_routes(app, lambda request, db: current_user(request, db))
-from .reference_works import register_work_routes
+from app.orders.reference_works import register_work_routes
 register_work_routes(app, lambda request, db: current_user(request, db))
-from .reference_customers import register_customer_routes
+from app.orders.reference_customers import register_customer_routes
 register_customer_routes(app, lambda request, db: current_user(request, db))
-from .reference_users import register_user_reference_routes
+from app.administration.reference_users import register_user_reference_routes
 register_user_reference_routes(app, lambda request, db: current_user(request, db))
-from .accounting_payers import register_payer_routes
+from app.accounting.accounting_payers import register_payer_routes
 register_payer_routes(app, lambda request, db: current_user(request, db))
-from .accounting_bills import register_bill_routes
+from app.accounting.accounting_bills import register_bill_routes
 register_bill_routes(app, lambda request, db: current_user(request, db))
-from .accounting_payments import register_payment_routes
+from app.accounting.accounting_payments import register_payment_routes
 register_payment_routes(app, lambda request, db: current_user(request, db))
-from .reports import register_report_routes
+from app.shared.reports import register_report_routes
 register_report_routes(app, lambda request, db: current_user(request, db))
 register_payroll_routes(app, lambda request, db: current_user(request, db))
 register_inventory_routes(app, lambda request, db: current_user(request, db))

@@ -1,6 +1,6 @@
 import unittest
 from tests import test_reference_dictionaries as fixtures
-from app.models import Payer
+from app.infrastructure.models import Payer
 
 
 class PayerTests(unittest.TestCase):

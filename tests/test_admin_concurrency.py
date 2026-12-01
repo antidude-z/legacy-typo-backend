@@ -10,12 +10,12 @@ from uuid import uuid4
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.admin_safety import ADMIN_PERMISSION
-from app.admin_safety import require_surviving_admin, security_writer
-from app.assign_role import assign_role
-from app.db import Base
-from app.models import Permission, Role, User, role_permissions
-from app.mysql_test_guard import verify_test_database
+from app.administration.admin_safety import ADMIN_PERMISSION
+from app.administration.admin_safety import require_surviving_admin, security_writer
+from app.administration.assign_role import assign_role
+from app.infrastructure.db import Base
+from app.infrastructure.models import Permission, Role, User, role_permissions
+from app.infrastructure.mysql_test_guard import verify_test_database
 
 
 class AdminConcurrencyChecks:

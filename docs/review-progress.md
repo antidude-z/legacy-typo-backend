@@ -2156,3 +2156,27 @@ inventory, current banking/physical print and operational engine conversion/reco
 remain human/environment gates. Broader exhaustive combinations are not claimed.
 
 SC06-D01 final retest: backend1359 tests in621.098s OK365 explicit opt-in skips (phase2f-backend.err); scenario06 26/26; additional currency/economy/deduction neighbors41/41. Latest API+preview assertions pass SQLite and P2T1/1 InnoDB1/1 MyISAM, no skips (phase2f-ties-complete.err). Browser46passed/1 default opt-in skip, frontend33/33 and build passed; historical11/11, source unchanged, container removed. Credential-free evidence updated in docs/phase2/historical-import-evidence.json. No production changes. Earlier exact-tie blockers superseded solely by explicit user policy approval.
+
+## C4-aligned reorganization — 2026-12-01
+User PDF analyzed; both repositories grouped by administration/orders/production/accounting plus shared infrastructure. QA under scripts/qa. See docs/architecture.md and docs/structure-validation.md for layout, cleanup and all validation outcomes.
+
+## Final validation — 2026-12-01
+Full backend:1361 tests in615.517s, OK365 explicit opt-in skips.
+Focused atomicity/linked lifecycle:33 tests OK. Fresh MySQL atomicity20/20
+InnoDB;19passed/1 transaction-only skip MyISAM. All expected storage-engine
+safety contracts preserved. Browser46passed/1 default opt-in skip; separate
+registration1/1 passed. Frontend33/33, production build passed. Historical
+full clone11/11 with no skips, source hash unchanged, container removed.
+Price-tie1/1 and last-admin2/2 on each engine; completion34 run per engine
+OK4 inherited SQLite-only skips. Scenario06 relocated runner26/26 passed.
+
+The two earlier full runs loaded stale calculation mock targets before correction
+and reported7 errors each; these were test relocation defects, not accepted
+failures. The final complete run above includes corrected targets and the two
+new architecture tests. No compatibility wrappers or weakened assertions added.
+
+Generated raw validation logs and disposable clone output removed after results
+and credential-free historical evidence were recorded. Working databases, source
+dump, legacy PHP, all regression tests and all reusable maintenance tools retained.
+Both repositories committed locally on fix only; no push/deployment. Operational
+and human acceptance gates from Phase2 remain separate from this layout change.

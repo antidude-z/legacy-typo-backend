@@ -2,8 +2,8 @@ import unittest
 
 from sqlalchemy import create_engine, text
 
-from app.diagnostics import database_diagnostics
-from app.schema import apply_migrations
+from app.infrastructure.diagnostics import database_diagnostics
+from app.infrastructure.schema import apply_migrations
 
 
 class DiagnosticsTests(unittest.TestCase):

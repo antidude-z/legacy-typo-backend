@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from tests import test_reference_dictionaries as fixtures
 from app.main import app
-from app.permission_audit import ROUTE_PERMISSION_AUDIT, route_coverage
+from app.administration.permission_audit import ROUTE_PERMISSION_AUDIT, route_coverage
 
 
 class PermissionAuditTests(unittest.TestCase):
@@ -26,12 +26,12 @@ class PermissionAuditTests(unittest.TestCase):
             self.assertIsInstance(item["lifecycle"], list)
 
     def test_registered_business_route_inventory_is_reviewed(self):
-        expected = json.loads((Path(__file__).parents[1] / 'app' / 'reviewed_routes.json').read_text(encoding='utf-8'))
+        expected = json.loads((Path(__file__).parents[1] / 'app' / 'administration' / 'reviewed_routes.json').read_text(encoding='utf-8'))
         coverage = route_coverage(app)
         self.assertTrue(coverage['complete'], coverage['unmatched'])
         self.assertEqual(coverage['registered'], [{key: row[key] for key in ('method', 'path', 'module')} for row in expected],
                          'Route changed: update the reviewed S10 inventory and real-session coverage')
-        from app.route_policies import POLICIES
+        from app.administration.route_policies import POLICIES
         import importlib.util
         self.assertEqual(coverage['invalid_policies'], [])
         self.assertEqual(len(expected), len({(row['method'], row['path']) for row in expected}))

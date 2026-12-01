@@ -24,7 +24,7 @@ names, not values. These records are not an atomic durable auditing guarantee on
 historical MyISAM; S12 remains separate. Remember-token revocation is S07.
 
 All checks run in the shared security-writer boundary after session refresh.
-Operator-only `app.assign_role` is a trusted local maintenance interface, not an
+Operator-only `app.administration.assign_role` is a trusted local maintenance interface, not an
 HTTP delegation endpoint; S01 serialization and last-admin restrictions apply.
 Direct SQL and third-party writers must not run concurrently with application
 security writers.
@@ -35,7 +35,7 @@ From the backend repository:
 
 ```
 uv run python -W error -m unittest discover -s tests -q
-uv run python -m scripts.s04_mysql_qa
+uv run python -m scripts.qa.s04_mysql_qa
 ```
 
 The MySQL command creates an owned temporary Docker server with tmpfs data,
@@ -45,7 +45,7 @@ on FK-free historical-compatible InnoDB and MyISAM schemas, then removes its
 container. It never accepts production credentials or a database URL.
 
 Build `typography-s04-backend` and `typography-s04-frontend` from the repositories,
-then run `uv run python -m scripts.s04_browser_qa`. Browser QA uses a private
+then run `uv run python -m scripts.qa.s04_browser_qa`. Browser QA uses a private
 Docker network, synthetic tmpfs SQLite, read-only source mounts and pinned
 Playwright; no host service port or working database volume is supplied.
 

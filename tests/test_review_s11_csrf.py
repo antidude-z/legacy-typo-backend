@@ -7,8 +7,8 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.config import SESSION_COOKIE
-from app.csrf import CSRF_COOKIE, CSRFMiddleware, token_for_session
+from app.infrastructure.config import SESSION_COOKIE
+from app.administration.csrf import CSRF_COOKIE, CSRFMiddleware, token_for_session
 from tests import test_review_employee_authorization as employee
 
 
@@ -62,18 +62,18 @@ class CookieCSRFTests(unittest.TestCase):
 
     def test_valid_session_bound_token_is_accepted_in_both_modes(self):
         for production in (False, True):
-            with self.subTest(production=production), patch('app.csrf.PRODUCTION', production):
+            with self.subTest(production=production), patch('app.administration.csrf.PRODUCTION', production):
                 self.client.cookies.clear()
                 token = self.client.get('/token').json()['token']
                 self.assertEqual(self.client.post('/mutation', headers={'X-CSRF-Token': token}).status_code, 200)
 
     def test_production_requires_csrf_even_without_cookies(self):
-        with patch('app.csrf.PRODUCTION', True):
+        with patch('app.administration.csrf.PRODUCTION', True):
             self.assertEqual(self.client.post('/mutation').status_code, 419)
         self.assertEqual(self.writes, [])
 
     def test_only_cookie_free_local_compatibility_is_exempt(self):
-        with patch('app.csrf.PRODUCTION', False):
+        with patch('app.administration.csrf.PRODUCTION', False):
             self.assertEqual(self.client.post('/mutation').status_code, 200)
 
 

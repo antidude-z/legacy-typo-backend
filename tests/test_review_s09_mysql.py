@@ -6,11 +6,11 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateTable
 
-from app.bootstrap import SCHEMA_VERSION, initialize_database, preview_initialization
-from app.db import Base
-from app.models import Permission, Role, SchemaVersion, User, role_permissions
-from app.models import Rate
-from app.mysql_test_guard import verify_test_database
+from app.infrastructure.bootstrap import SCHEMA_VERSION, initialize_database, preview_initialization
+from app.infrastructure.db import Base
+from app.infrastructure.models import Permission, Role, SchemaVersion, User, role_permissions
+from app.infrastructure.models import Rate
+from app.infrastructure.mysql_test_guard import verify_test_database
 
 
 @unittest.skipUnless(os.getenv('S09_MYSQL_ENABLED') == '1', 'Requires isolated S09 MySQL')

@@ -14,12 +14,12 @@ from sqlalchemy import create_engine, select, func
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.infrastructure.db import get_db
 from app.main import app
-from app.models import Bill, Order, OrderStatus, Payer, Role, User, Payment, Payroll, PayrollOrder, Report, Permission
-from app.orders import legacy_date
-from app.schema import apply_migrations
-from app.mysql_test_guard import validate_test_url
+from app.infrastructure.models import Bill, Order, OrderStatus, Payer, Role, User, Payment, Payroll, PayrollOrder, Report, Permission
+from app.orders.orders import legacy_date
+from app.infrastructure.schema import apply_migrations
+from app.infrastructure.mysql_test_guard import validate_test_url
 
 
 class LegacyDateTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class LegacyDateTests(unittest.TestCase):
         self.assertIsNone(legacy_date('0000-00-00'))
         self.assertIsNone(legacy_date(None))
         self.assertEqual(legacy_date(date(2024, 1, 2)), '2024-01-02')
-        from app.reports import _date
+        from app.shared.reports import _date
         self.assertEqual(_date('0000-00-00'), '')
         self.assertEqual(_date('2024-01-02'), '02.01.2024')
 
@@ -36,8 +36,8 @@ class LegacyDateTests(unittest.TestCase):
 class MySQLRuntimeTests(unittest.TestCase):
     def test_historical_orphan_edits_preserve_references(self):
         from sqlalchemy import text
-        from app.models import Customer, Blank
-        from app.db import get_db
+        from app.infrastructure.models import Customer, Blank
+        from app.infrastructure.db import get_db
         with self.historical_client() as (db, client):
             # MyISAM has no rollback. Snapshot and explicitly restore every
             # edited scalar; this fixture changes no relation or history rows.
@@ -91,7 +91,7 @@ class MySQLRuntimeTests(unittest.TestCase):
         engine = create_engine(url)
         apply_migrations(engine)
         try:
-            from app.bootstrap import initialize_database
+            from app.infrastructure.bootstrap import initialize_database
             initialize_database(engine)
             with Session(engine) as db:
                 role = Role(title='Historical QA ' + uuid4().hex[:12])
@@ -281,7 +281,7 @@ class MySQLRuntimeTests(unittest.TestCase):
             self.skipTest('Requires full historical clone')
         failures = []
         from sqlalchemy import text
-        from app.models import Blank
+        from app.infrastructure.models import Blank
         with self.historical_client() as (db, client):
             storage = dict(db.execute(text('SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()')).all())
             for kind in ('book', 'poly', 'wide', 'souvenir'):

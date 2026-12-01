@@ -6,8 +6,8 @@ import unittest
 import xlrd
 from sqlalchemy import select
 
-from app.models import ReportParam
-from app.payment_requisites import PAYMENT_ALIASES
+from app.infrastructure.models import ReportParam
+from app.accounting.payment_requisites import PAYMENT_ALIASES
 from tests import test_review_report_authorization as fixtures
 
 

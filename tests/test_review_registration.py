@@ -5,7 +5,7 @@ import re
 from fastapi.routing import APIRoute
 from sqlalchemy import select
 from app.main import app
-from app.models import Permission, Role
+from app.infrastructure.models import Permission, Role
 from tests import test_authentication
 
 
@@ -24,7 +24,7 @@ class RegistrationReviewTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
 
     def snapshot(self):
-        from app.db import Base
+        from app.infrastructure.db import Base
         return {table.name: [tuple(row) for row in self.db.execute(select(table))]
                 for table in Base.metadata.sorted_tables}
 
@@ -51,7 +51,7 @@ class RegistrationReviewTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/orders').status_code, 200)
 
     def test_guest_business_routes_and_inventory_are_read_only(self):
-        from app.audit_pending_accounts import inventory
+        from app.administration.audit_pending_accounts import inventory
         headers = {'X-CSRF-Token': self.client.get('/api/csrf-token').json()['token']}
         before = self.snapshot()
         for route in app.routes:

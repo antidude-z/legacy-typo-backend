@@ -283,3 +283,83 @@ inventory, current banking/physical print and operational engine conversion/reco
 remain human/environment gates. Broader exhaustive combinations are not claimed.
 
 SC06-D01 final retest: backend1359 tests in621.098s OK365 explicit opt-in skips (phase2f-backend.err); scenario06 26/26; additional currency/economy/deduction neighbors41/41. Latest API+preview assertions pass SQLite and P2T1/1 InnoDB1/1 MyISAM, no skips (phase2f-ties-complete.err). Browser46passed/1 default opt-in skip, frontend33/33 and build passed; historical11/11, source unchanged, container removed. Credential-free evidence updated in docs/phase2/historical-import-evidence.json. No production changes. Earlier exact-tie blockers superseded solely by explicit user policy approval.
+
+### Execution 2026-12-01T07:04:41+00:00
+
+backend b275beb, frontend eae951c. Disposable fixtures only.
+
+The following are individually rerun regression checks selected for this scenario.
+They do not establish that every full-workflow step has been executed.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| `tests.test_price_records.PriceRecordsTests.test_context_labels_for_printer_stage` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_crud_and_hard_delete` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_default_creation_detail_and_current_catalog_price` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_invalid_values_and_ownership` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_permissions_and_catalog` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_read_only_permissions_and_ownership_on_delete` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_sorting_and_pagination` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_currency_conversion` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_current_zero_threshold_prices_and_markups` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_deleted_operations_and_references_are_excluded` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_inactive_markup_does_not_hide_cost_breakdown` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_missing_prices_are_zero_and_explicit` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_admin_can_disable_peer_but_cannot_revoke_last_admin_grant` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_delegated_editor_can_manage_equal_or_weaker_role_and_credentials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_delegation_choices_creation_aliases_and_revocation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_domain_and_lifecycle_grants_are_both_required` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_equal_threshold_date_ties_choose_highest_id` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_last_admin_demotion_by_cli_and_repeated_matrix_revocation_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_privileged_target_and_self_role_change_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_profile_editor_cannot_reset_credentials_or_fire_equal_target` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_role_and_credential_escalation_require_explicit_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_roleless_and_reader_denials_preserve_every_table` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_security_admin_still_requires_sensitive_action_grants` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_self_delete_and_firing_are_rejected_without_changes` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_stronger_non_admin_target_is_protected_even_with_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_price_ties.PriceTieTests.test_highest_id_breaks_only_exact_eligible_ties_and_keeps_saved_snapshot` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+
+Tests run: 26; failures: 0; errors: 0; skips: 0.
+
+Scenario status: **IN PROGRESS** pending full checklist coverage reconciliation.
+
+### Execution 2026-12-01T07:05:06+00:00
+
+backend b275beb, frontend eae951c. Disposable fixtures only.
+
+The following are individually rerun regression checks selected for this scenario.
+They do not establish that every full-workflow step has been executed.
+
+| Check | Action/input | Expected and source | Actual | PASS/FAIL/BLOCKED/NOT RUN | Evidence |
+|---|---|---|---|---|---|
+| `tests.test_price_records.PriceRecordsTests.test_context_labels_for_printer_stage` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_crud_and_hard_delete` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_default_creation_detail_and_current_catalog_price` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_invalid_values_and_ownership` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_permissions_and_catalog` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_read_only_permissions_and_ownership_on_delete` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_price_records.PriceRecordsTests.test_sorting_and_pagination` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_currency_conversion` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_current_zero_threshold_prices_and_markups` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_deleted_operations_and_references_are_excluded` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_inactive_markup_does_not_hide_cost_breakdown` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_work_pricing.WorkPricingTests.test_missing_prices_are_zero_and_explicit` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_admin_can_disable_peer_but_cannot_revoke_last_admin_grant` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_delegated_editor_can_manage_equal_or_weaker_role_and_credentials` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_delegation_choices_creation_aliases_and_revocation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_domain_and_lifecycle_grants_are_both_required` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_equal_threshold_date_ties_choose_highest_id` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_last_admin_demotion_by_cli_and_repeated_matrix_revocation_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_privileged_target_and_self_role_change_are_denied` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_profile_editor_cannot_reset_credentials_or_fire_equal_target` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_role_and_credential_escalation_require_explicit_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_roleless_and_reader_denials_preserve_every_table` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_security_admin_still_requires_sensitive_action_grants` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_self_delete_and_firing_are_rejected_without_changes` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_workflows.PriceScenarioTests.test_stronger_non_admin_target_is_protected_even_with_delegation` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+| `tests.test_phase2_price_ties.PriceTieTests.test_highest_id_breaks_only_exact_eligible_ties_and_keeps_saved_snapshot` | Exact fixture/assertions in named test | Checked test invariants; inspect source for grants/payload/numbers | PASS | PASS | `python -W error -m scripts.qa.phase2_qa --scenario 06` |
+
+Tests run: 26; failures: 0; errors: 0; skips: 0.
+
+Scenario status: **IN PROGRESS** pending full checklist coverage reconciliation.

@@ -5,9 +5,9 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db import Base
-from app.models import Order, OrderMarkup, OrderPrepress, OrderRedaction, Prepress, Price, Rate, Redaction
-from app.orders import calculate_order
+from app.infrastructure.db import Base
+from app.infrastructure.models import Order, OrderMarkup, OrderPrepress, OrderRedaction, Prepress, Price, Rate, Redaction
+from app.orders.orders import calculate_order
 
 
 class WorkPricingTests(unittest.TestCase):

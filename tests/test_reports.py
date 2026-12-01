@@ -2,8 +2,8 @@ import unittest
 import xlrd
 from pypdf import PdfReader
 from tests import test_reference_dictionaries as fixtures
-from app.models import Bill, Blank, Order, OrderMarkup, OrderStatus, Report, ReportParam, User
-from app.php_serialization import dumps
+from app.infrastructure.models import Bill, Blank, Order, OrderMarkup, OrderStatus, Report, ReportParam, User
+from app.shared.php_serialization import dumps
 
 
 class ReportTests(unittest.TestCase):

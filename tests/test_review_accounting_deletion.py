@@ -2,7 +2,7 @@
 from datetime import date, datetime
 import unittest
 
-from app.models import Bill, Payment
+from app.infrastructure.models import Bill, Payment
 from tests import test_review_employee_authorization as fixtures
 
 

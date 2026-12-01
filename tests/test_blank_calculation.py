@@ -5,12 +5,12 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db import Base
-from app.models import (
+from app.infrastructure.db import Base
+from app.infrastructure.models import (
     Afterprint, AfterprintStage, AfterprintStageMaterial, Blank, BlankAfterprint, BlankImagesetter,
     Material, Order, Paper, PaperFormat, PaperType, Price, Printer, PrinterField, PrinterProcess, PrinterProcessStage, Service,
 )
-from app.orders import afterprint_count, calculate_blank, calculation_input_errors, normalize_blank_production
+from app.orders.orders import afterprint_count, calculate_blank, calculation_input_errors, normalize_blank_production
 
 
 class BlankCalculationTests(unittest.TestCase):
@@ -164,7 +164,7 @@ class BlankCalculationTests(unittest.TestCase):
         self.assertIn("afterprint_stage:3.together must be positive", errors)
 
     def test_blank_metadata_contains_dependent_reference_data(self):
-        from app.orders import blank_metadata
+        from app.orders.orders import blank_metadata
         self.db.add_all([
             PaperType(id=1, title="Offset"),
             PaperFormat(id=1, title="A4", width=210, height=297),

@@ -7,10 +7,10 @@ import unittest
 import xlrd
 from sqlalchemy import select
 
-from app.models import Order, PayrollOrder
-from app.payroll import _costs
-from app.payroll_costs import commission, deduction_totals
-from app.php_serialization import dumps
+from app.infrastructure.models import Order, PayrollOrder
+from app.accounting.payroll import _costs
+from app.accounting.payroll_costs import commission, deduction_totals
+from app.shared.php_serialization import dumps
 from tests.test_payroll_claims import PayrollClaimTests
 
 
@@ -58,10 +58,10 @@ class DeductionAdapterTests(unittest.TestCase):
 
 class PayrollDeductionTests(PayrollClaimTests):
     def test_real_calculation_snapshot_finishing_and_compilation_materials(self):
-        from app.models import (Afterprint, AfterprintStage, AfterprintStageMaterial, Blank,
+        from app.infrastructure.models import (Afterprint, AfterprintStage, AfterprintStageMaterial, Blank,
             BlankAfterprint, Compile, CompileStage, CompileStageMaterial, Material,
             OrderCompile, Paper, Price)
-        from app.orders import calculate_order
+        from app.orders.orders import calculate_order
         order = self.db.get(Order, 40)
         order.order_date = date(2024, 1, 1)
         self.db.add_all([

@@ -3,8 +3,8 @@ import os
 import unittest
 from sqlalchemy import create_engine, text
 from sqlalchemy.schema import CreateTable
-from app.db import Base
-from app.mysql_test_guard import verify_test_database
+from app.infrastructure.db import Base
+from app.infrastructure.mysql_test_guard import verify_test_database
 from tests import (test_review_order_authorization, test_review_payer_authorization,
                    test_review_customer_authorization, test_review_inventory_authorization,
                    test_review_printer_authorization, test_review_afterprint_authorization,

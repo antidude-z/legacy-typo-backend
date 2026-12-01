@@ -1,7 +1,7 @@
 import unittest
 from sqlalchemy import create_engine, text, inspect
-from app.schema_audit import audit_schema
-from app.schema import apply_migrations, migration_2026_11_19_04
+from app.infrastructure.schema_audit import audit_schema
+from app.infrastructure.schema import apply_migrations, migration_2026_11_19_04
 
 
 class SchemaAuditTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class SchemaAuditTests(unittest.TestCase):
             engine.dispose()
     def test_fractional_work_quantities_round_trip_in_fresh_schema(self):
         from sqlalchemy.orm import Session
-        from app.models import OrderPrepress, OrderRedaction
+        from app.infrastructure.models import OrderPrepress, OrderRedaction
         from decimal import Decimal
         engine = create_engine('sqlite://')
         try:

@@ -6,7 +6,7 @@ from unittest.mock import patch
 import xlrd
 from sqlalchemy import select
 
-from app.models import Order, OrderOtherWork, OtherWork, Price, Rate, Report
+from app.infrastructure.models import Order, OrderOtherWork, OtherWork, Price, Rate, Report
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

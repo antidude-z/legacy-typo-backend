@@ -3,9 +3,9 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db import Base
-from app.models import Permission, Role, User
-from app.assign_role import assign_role
+from app.infrastructure.db import Base
+from app.infrastructure.models import Permission, Role, User
+from app.administration.assign_role import assign_role
 
 
 class AssignRoleTests(unittest.TestCase):

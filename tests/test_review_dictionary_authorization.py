@@ -1,6 +1,6 @@
 """S03 per-dictionary real-session capability matrix on disposable data."""
 from tests import test_review_employee_authorization as fixtures
-from app.reference_dictionaries import DICTIONARIES
+from app.production.reference_dictionaries import DICTIONARIES
 
 
 class DictionaryAuthorizationReviewTests(fixtures.EmployeeAuthorizationReviewTests):

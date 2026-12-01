@@ -1,6 +1,6 @@
 import unittest
 from tests import test_reference_dictionaries as fixtures
-from app.models import Afterprint, AfterprintParameter, AfterprintParameterValue, AfterprintStage, AfterprintStageMaterial, Material
+from app.infrastructure.models import Afterprint, AfterprintParameter, AfterprintParameterValue, AfterprintStage, AfterprintStageMaterial, Material
 
 
 class AfterprintReferenceTests(unittest.TestCase):
@@ -64,13 +64,13 @@ class AfterprintReferenceTests(unittest.TestCase):
     def test_afterprint_schema_upgrade_preserves_rows(self):
         from unittest.mock import patch
         from sqlalchemy import create_engine, text
-        from app.schema import upgrade_local_schema
+        from app.infrastructure.schema import upgrade_local_schema
         engine = create_engine('sqlite:///:memory:')
         try:
             with engine.begin() as connection:
                 connection.execute(text('CREATE TABLE afterprints (id INTEGER PRIMARY KEY, title TEXT)'))
                 connection.execute(text("INSERT INTO afterprints VALUES (1, 'Existing')"))
-            with patch('app.schema.engine', engine):
+            with patch('app.infrastructure.schema.engine', engine):
                 upgrade_local_schema(); upgrade_local_schema()
             with engine.connect() as connection:
                 self.assertEqual(tuple(connection.execute(text('SELECT title, weight, production_poly FROM afterprints')).one()), ('Existing', 0, 0))

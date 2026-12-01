@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.config import validate_production_settings
-from app.login_limits import reserve_attempt, clear_attempts
+from app.infrastructure.config import validate_production_settings
+from app.administration.login_limits import reserve_attempt, clear_attempts
 from app.main import app
 from app.main import deliver_reset_mail
 
@@ -45,7 +45,7 @@ class ProductionSecurityTests(unittest.TestCase):
             self.assertNotIn(b'ip:email', path.read_bytes())
 
     def test_production_csrf_requires_session_cookie_and_header(self):
-        with patch('app.csrf.PRODUCTION', True):
+        with patch('app.administration.csrf.PRODUCTION', True):
             client = TestClient(app, follow_redirects=False)
             self.assertEqual(client.post('/api/auth/logout').status_code, 419)
             client.cookies.set('typography_csrf', 'forged')

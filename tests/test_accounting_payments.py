@@ -1,6 +1,6 @@
 import unittest
 from tests import test_reference_dictionaries as fixtures
-from app.models import Bill, Payment
+from app.infrastructure.models import Bill, Payment
 
 
 class PaymentTests(unittest.TestCase):

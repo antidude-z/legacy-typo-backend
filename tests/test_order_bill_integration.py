@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from tests import test_reference_dictionaries as fixtures
-from app.models import Bill, Order, OrderStatus, User
+from app.infrastructure.models import Bill, Order, OrderStatus, User
 
 
 class OrderBillIntegrationTests(unittest.TestCase):

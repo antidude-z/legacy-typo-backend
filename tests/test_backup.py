@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.backup import backup, restore
+from app.infrastructure.backup import backup, restore
 
 
 class BackupTests(unittest.TestCase):

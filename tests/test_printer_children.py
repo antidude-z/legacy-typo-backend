@@ -1,6 +1,6 @@
 import unittest
 from tests import test_reference_dictionaries as fixtures
-from app.models import Printer, PrinterField, PrinterProcess, PrinterProcessStage
+from app.infrastructure.models import Printer, PrinterField, PrinterProcess, PrinterProcessStage
 
 
 class PrinterChildrenTests(unittest.TestCase):

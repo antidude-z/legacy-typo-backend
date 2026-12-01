@@ -1,7 +1,7 @@
 import unittest
 import bcrypt
 from tests import test_reference_dictionaries as fixtures
-from app.models import Role, User
+from app.infrastructure.models import Role, User
 
 
 class EmployeeReferenceTests(unittest.TestCase):
@@ -71,13 +71,13 @@ class EmployeeReferenceTests(unittest.TestCase):
     def test_employee_upgrade_preserves_password_hash(self):
         from unittest.mock import patch
         from sqlalchemy import create_engine, text
-        from app.schema import upgrade_local_schema
+        from app.infrastructure.schema import upgrade_local_schema
         engine = create_engine('sqlite:///:memory:')
         try:
             with engine.begin() as connection:
                 connection.execute(text('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, password TEXT)'))
                 connection.execute(text("INSERT INTO users VALUES (1, 'Existing', 'existing-hash')"))
-            with patch('app.schema.engine',engine):
+            with patch('app.infrastructure.schema.engine',engine):
                 upgrade_local_schema(); upgrade_local_schema()
             with engine.connect() as connection:
                 self.assertEqual(tuple(connection.execute(text('SELECT name, password, deleted_at FROM users')).one()), ('Existing','existing-hash',None))

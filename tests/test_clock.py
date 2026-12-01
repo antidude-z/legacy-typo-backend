@@ -1,7 +1,7 @@
 import unittest
 from datetime import UTC, datetime
 
-from app.clock import utc_now
+from app.shared.clock import utc_now
 
 
 class ClockTests(unittest.TestCase):

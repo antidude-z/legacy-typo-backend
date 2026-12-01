@@ -1,5 +1,5 @@
 """Explicit admission state for mocked-authentication CRUD fixtures only."""
-from app.models import Permission, Role
+from app.infrastructure.models import Permission, Role
 
 
 def admit_mock_staff(user):

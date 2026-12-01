@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.mysql_recovery import backup
+from app.infrastructure.mysql_recovery import backup
 
 
 class MySQLRecoveryTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class MySQLRecoveryTests(unittest.TestCase):
                 self.assertNotIn('--lock-all-tables', command)
                 kwargs['stdout'].write(b'CREATE TABLE sample (id int);\n')
 
-            with patch('app.mysql_recovery.subprocess.run', side_effect=execute) as run:
+            with patch('app.infrastructure.mysql_recovery.subprocess.run', side_effect=execute) as run:
                 result = backup(target, defaults)
                 self.assertEqual(result['bytes'], target.stat().st_size)
                 self.assertEqual(len(result['backup_sha256']), 64)
@@ -38,12 +38,12 @@ class MySQLRecoveryTests(unittest.TestCase):
             defaults.write_text('[client]\n')
             defaults.chmod(0o600)
             target = Path(directory) / 'backup.sql'
-            with patch('app.mysql_recovery.subprocess.run') as run:
+            with patch('app.infrastructure.mysql_recovery.subprocess.run') as run:
                 run.return_value.stdout = 'GRANT ALL PRIVILEGES ON *.* TO `root`@`%`'
                 with self.assertRaises(ValueError):
                     backup(target, defaults)
                 self.assertEqual(run.call_count, 1)
-            with patch('app.mysql_recovery.subprocess.run') as run:
+            with patch('app.infrastructure.mysql_recovery.subprocess.run') as run:
                 run.side_effect = [subprocess.CompletedProcess([], 0, r'GRANT ALL PRIVILEGES ON `typography\_fullclone\_test`.* TO `qa`@`%`'), subprocess.CalledProcessError(1, 'mysqldump')]
                 with self.assertRaises(subprocess.CalledProcessError):
                     backup(target, defaults)

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.mysql_local_fullclone_qa import main, source_digest
+from scripts.qa.mysql_local_fullclone_qa import main, source_digest
 
 
 class LocalFullcloneHarnessTests(unittest.TestCase):
@@ -13,7 +13,7 @@ class LocalFullcloneHarnessTests(unittest.TestCase):
             dump = Path(directory) / 'source.sql'
             dump.write_bytes(b'SELECT 1;')
             output = Path(directory) / 'results'
-            with patch('sys.argv', ['qa', '--dump', str(dump), '--confirm', 'wrong', '--output', str(output)]), patch('scripts.mysql_local_fullclone_qa.docker') as docker:
+            with patch('sys.argv', ['qa', '--dump', str(dump), '--confirm', 'wrong', '--output', str(output)]), patch('scripts.qa.mysql_local_fullclone_qa.docker') as docker:
                 with self.assertRaises(SystemExit):
                     main()
             docker.assert_not_called()
@@ -36,7 +36,7 @@ class LocalFullcloneHarnessTests(unittest.TestCase):
             marker = output / 'summary.json'
             marker.write_bytes(b'original evidence')
             with patch('sys.argv', ['qa', '--dump', str(dump), '--confirm',
-                       'RESET-typography_fullclone_test', '--output', str(output)]), patch('scripts.mysql_local_fullclone_qa.docker') as docker:
+                       'RESET-typography_fullclone_test', '--output', str(output)]), patch('scripts.qa.mysql_local_fullclone_qa.docker') as docker:
                 with self.assertRaises(SystemExit):
                     main()
             docker.assert_not_called()

@@ -3,12 +3,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.mysql_clone_reset import CONFIRMATION, reset_clone
+from app.infrastructure.mysql_clone_reset import CONFIRMATION, reset_clone
 
 
 class MySQLCloneResetTests(unittest.TestCase):
     def test_confirmation_is_required_before_running_commands(self):
-        with patch('app.mysql_clone_reset.subprocess.run') as run:
+        with patch('app.infrastructure.mysql_clone_reset.subprocess.run') as run:
             with self.assertRaises(ValueError):
                 reset_clone(Path('missing'), Path('missing'), 'wrong')
             run.assert_not_called()
@@ -20,7 +20,7 @@ class MySQLCloneResetTests(unittest.TestCase):
             dump.write_bytes(b'INSERT INTO sample VALUES (1);')
             defaults.write_text('[client]\n')
             defaults.chmod(0o600)
-            with patch('app.mysql_clone_reset.subprocess.run') as run:
+            with patch('app.infrastructure.mysql_clone_reset.subprocess.run') as run:
                 run.return_value.stdout = r'GRANT ALL PRIVILEGES ON `typography\_fullclone\_test`.* TO `test`@`%`'
                 reset_clone(dump, defaults, CONFIRMATION)
             self.assertEqual(run.call_count, 3)
@@ -34,7 +34,7 @@ class MySQLCloneResetTests(unittest.TestCase):
             dump.write_text('SELECT 1;')
             defaults.write_text('[client]\n')
             defaults.chmod(0o600)
-            with patch('app.mysql_clone_reset.subprocess.run') as run:
+            with patch('app.infrastructure.mysql_clone_reset.subprocess.run') as run:
                 run.return_value.stdout = 'GRANT ALL PRIVILEGES ON *.* TO `root`@`%`'
                 with self.assertRaises(ValueError):
                     reset_clone(dump, defaults, CONFIRMATION)

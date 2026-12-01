@@ -1,6 +1,6 @@
 import unittest
 from tests import test_reference_dictionaries as fixtures
-from app.models import Customer, CustomerGroup
+from app.infrastructure.models import Customer, CustomerGroup
 
 
 class CustomerReferenceTests(unittest.TestCase):
@@ -51,13 +51,13 @@ class CustomerReferenceTests(unittest.TestCase):
     def test_customer_upgrade_preserves_existing_rows(self):
         from unittest.mock import patch
         from sqlalchemy import create_engine, text
-        from app.schema import upgrade_local_schema
+        from app.infrastructure.schema import upgrade_local_schema
         engine = create_engine('sqlite:///:memory:')
         try:
             with engine.begin() as connection:
                 connection.execute(text('CREATE TABLE customers (id INTEGER PRIMARY KEY, title TEXT)'))
                 connection.execute(text("INSERT INTO customers VALUES (1, 'Existing')"))
-            with patch('app.schema.engine', engine):
+            with patch('app.infrastructure.schema.engine', engine):
                 upgrade_local_schema(); upgrade_local_schema()
             with engine.connect() as connection:
                 self.assertEqual(tuple(connection.execute(text('SELECT title, profit, customer_group_id FROM customers')).one()), ('Existing', 0, None))

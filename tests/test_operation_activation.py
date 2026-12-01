@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from app.models import Compile, Order, OrderMarkup, OtherWork, Prepress, Price, Redaction
+from app.infrastructure.models import Compile, Order, OrderMarkup, OtherWork, Prepress, Price, Redaction
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

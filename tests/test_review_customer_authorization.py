@@ -1,6 +1,6 @@
 """S03 customer action matrix: real sessions and disposable SQLite only."""
 from datetime import datetime
-from app.models import Customer
+from app.infrastructure.models import Customer
 from tests import test_review_employee_authorization as fixtures
 
 

@@ -2,7 +2,7 @@
 from datetime import datetime
 import unittest
 
-from app.models import Bill, Order, OrderStatus, Report, ReportParam
+from app.infrastructure.models import Bill, Order, OrderStatus, Report, ReportParam
 from tests import test_review_employee_authorization as employee
 
 

@@ -5,11 +5,11 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db import Base
-from app.models import (Blank, Compile, CompileStage, CompileStageMaterial, Material, Order,
+from app.infrastructure.db import Base
+from app.infrastructure.models import (Blank, Compile, CompileStage, CompileStageMaterial, Material, Order,
                         OrderCompile, OrderMarkup, OrderOtherWork, OtherWork, Paper, Price,
                         Printer, PrinterProcess, PrinterProcessStage, Rate)
-from app.orders import calculate_order, create_order, serialize_order_detail
+from app.orders.orders import calculate_order, create_order, serialize_order_detail
 
 
 class OrderCalculationTests(unittest.TestCase):
@@ -39,7 +39,7 @@ class OrderCalculationTests(unittest.TestCase):
         self.assertEqual(result["pending_components"], [])
         self.db.expire_all()
         stored = self.db.get(Order, 1).calc_details
-        from app.php_serialization import loads
+        from app.shared.php_serialization import loads
         decoded = loads(stored)
         self.assertIn('markups', decoded)
         self.assertEqual(len(decoded['_input_hash']), 64)
@@ -71,7 +71,7 @@ class OrderCalculationTests(unittest.TestCase):
         self.assertEqual(detail["production"]["colors_front"], 1)
         self.assertEqual(detail["production"]["cutting"], 1)
         self.db.expire_all()
-        from app.php_serialization import loads
+        from app.shared.php_serialization import loads
         stored = loads(self.db.get(Order, 1).calc_details)
         self.assertEqual(stored["_snapshot_schema"], "typography.calculation.v2")
         self.assertEqual(len(stored["blanks"][1]["details"]["print_iterations"]), 2)
@@ -201,14 +201,14 @@ class OrderCalculationTests(unittest.TestCase):
     def test_additive_schema_upgrade_preserves_existing_rows(self):
         from unittest.mock import patch
         from sqlalchemy import text
-        from app.schema import upgrade_local_schema
+        from app.infrastructure.schema import upgrade_local_schema
 
         old_engine = create_engine("sqlite:///:memory:")
         try:
             with old_engine.begin() as connection:
                 connection.execute(text("CREATE TABLE compiles (id INTEGER PRIMARY KEY, title TEXT)"))
                 connection.execute(text("INSERT INTO compiles VALUES (1, 'Existing')"))
-            with patch("app.schema.engine", old_engine):
+            with patch("app.infrastructure.schema.engine", old_engine):
                 upgrade_local_schema()
                 upgrade_local_schema()
             with old_engine.connect() as connection:

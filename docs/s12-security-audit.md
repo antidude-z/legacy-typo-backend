@@ -49,8 +49,8 @@ requires a reviewed, backed-up operator change; never silently truncate the file
 Host operator commands (read-only, bounded output):
 
 ```sh
-docker exec rework-backend-1 .venv/bin/python -m app.security_audit --limit 100
-docker exec rework-backend-1 .venv/bin/python -m app.security_audit --alerts --limit 10000
+docker exec rework-backend-1 .venv/bin/python -m app.administration.security_audit --limit 100
+docker exec rework-backend-1 .venv/bin/python -m app.administration.security_audit --alerts --limit 10000
 ```
 
 Run alerts at each administrative maintenance window and review structured service

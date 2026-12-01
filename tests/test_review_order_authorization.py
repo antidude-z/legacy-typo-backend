@@ -1,6 +1,6 @@
 """S03 real-session, valid-resource denial tests on disposable SQLite."""
 from datetime import date, datetime
-from app.models import Blank, Order, OrderPrepress, OrderRedaction, OrderCompile, OrderOtherWork
+from app.infrastructure.models import Blank, Order, OrderPrepress, OrderRedaction, OrderCompile, OrderOtherWork
 from tests import test_review_employee_authorization
 
 

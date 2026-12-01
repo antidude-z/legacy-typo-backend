@@ -1,5 +1,5 @@
 """S03 paper/material action boundaries with real sessions on disposable data."""
-from app.models import Material, Measure, Paper, PaperFormat, PaperType
+from app.infrastructure.models import Material, Measure, Paper, PaperFormat, PaperType
 from tests import test_review_employee_authorization as fixtures
 
 

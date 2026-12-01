@@ -6,8 +6,8 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from app import security_audit
-from app.models import User, PasswordReset
+from app.administration import security_audit
+from app.infrastructure.models import User, PasswordReset
 from tests import test_review_employee_authorization as employee
 from tests import test_authentication as auth
 
@@ -38,13 +38,13 @@ class AuditTests(unittest.TestCase):
     def test_intent_failure_prevents_mutation(self):
         self.grant('view_menu_references_users', 'user_delete')
         before = self.snapshot()
-        with patch('app.security_audit.begin', side_effect=OSError('secret-not-logged')):
+        with patch('app.administration.security_audit.begin', side_effect=OSError('secret-not-logged')):
             self.assertEqual(self.client.delete(self.path, headers=self.headers).status_code, 503)
         self.assertEqual(before, self.snapshot())
 
     def test_outcome_failure_leaves_intent_and_requires_reconciliation(self):
         self.grant('view_menu_references_users', 'user_delete')
-        with patch('app.security_audit.finish', side_effect=OSError('hidden')):
+        with patch('app.administration.security_audit.finish', side_effect=OSError('hidden')):
             self.assertEqual(self.client.delete(self.path, headers=self.headers).status_code, 503)
         events = security_audit.view(security_audit.destination(self.db))
         self.assertEqual(events[0]['outcome'], 'intent')
@@ -63,7 +63,7 @@ class AuditTests(unittest.TestCase):
         self.grant('view_menu_options_permissions')
         response = self.client.post('/api/options/permissions', headers=self.headers, json={'permissions': {}})
         self.assertEqual(response.status_code, 200)
-        from app.assign_role import assign_role
+        from app.administration.assign_role import assign_role
         result = assign_role(self.db, f'id:{self.target.id}', f'id:{self.role.id}', True)
         self.assertTrue(result['applied'])
         rows = security_audit.view(security_audit.destination(self.db))

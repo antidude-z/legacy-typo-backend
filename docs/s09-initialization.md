@@ -23,7 +23,7 @@ Initialization never creates a user or assigns a user to a role.
 From the backend checkout:
 
 ```sh
-uv run python -m app.bootstrap --preview
+uv run python -m app.infrastructure.bootstrap --preview
 ```
 
 Preview does not create tables or run migrations. It reports fresh/upgrade mode,
@@ -38,7 +38,7 @@ workflow; startup does not apply an inferred access migration.
 
 For a new installation, an operator must review the baseline and explicitly
 provision an initial account using the existing approved account provisioning
-process. Assign the reviewed existing role using `app.assign_role` in preview
+process. Assign the reviewed existing role using `app.administration.assign_role` in preview
 mode first, with exact IDs; `--apply` is the separate write confirmation.
 No default password or automatic privileged registration is introduced here.
 For imported installations without an effective administrator, stop and use the

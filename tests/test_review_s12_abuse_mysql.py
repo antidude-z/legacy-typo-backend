@@ -6,8 +6,8 @@ from unittest.mock import patch
 from sqlalchemy import create_engine
 from sqlalchemy.schema import CreateTable
 from sqlalchemy import text
-from app.db import Base
-from app.mysql_test_guard import verify_test_database
+from app.infrastructure.db import Base
+from app.infrastructure.mysql_test_guard import verify_test_database
 from tests import test_review_s12_abuse as abuse
 
 

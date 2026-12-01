@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from app.models import Afterprint, AfterprintStage, Blank, BlankAfterprint, Material, Order, Paper, Price, Rate, Printer, PrinterProcess
+from app.infrastructure.models import Afterprint, AfterprintStage, Blank, BlankAfterprint, Material, Order, Paper, Price, Rate, Printer, PrinterProcess
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

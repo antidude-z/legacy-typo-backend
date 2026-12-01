@@ -1,6 +1,6 @@
 """S03 compile hierarchy, real sessions and disposable SQLite only."""
 from datetime import datetime
-from app.models import Compile, CompileStage, CompileStageMaterial, Material
+from app.infrastructure.models import Compile, CompileStage, CompileStageMaterial, Material
 from tests import test_review_employee_authorization as fixtures
 
 

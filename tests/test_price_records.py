@@ -7,9 +7,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.db import Base, get_db
+from app.infrastructure.db import Base, get_db
 from app.main import app
-from app.models import Paper, Price, User, Printer, PrinterProcess, PrinterProcessStage
+from app.infrastructure.models import Paper, Price, User, Printer, PrinterProcess, PrinterProcessStage
 
 
 class PriceRecordsTests(unittest.TestCase):

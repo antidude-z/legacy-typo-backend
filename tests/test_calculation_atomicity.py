@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 from sqlalchemy import event
 
-from app.models import Afterprint, Blank, BlankAfterprint, Order, Paper
-from app.orders import calculate_blank, calculate_order
-from app.php_serialization import loads
+from app.infrastructure.models import Afterprint, Blank, BlankAfterprint, Order, Paper
+from app.orders.orders import calculate_blank, calculate_order
+from app.shared.php_serialization import loads
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 
@@ -46,7 +46,7 @@ class CalculationAtomicityTests(EmployeeAuthorizationReviewTests):
                 raise ValueError('injected second blank failure')
             return original(db, blank, *args, **kwargs)
 
-        with patch('app.orders.calculate_blank', side_effect=fail_second):
+        with patch('app.orders.orders.calculate_blank', side_effect=fail_second):
             with self.assertRaisesRegex(ValueError, 'second blank'):
                 calculate_order(self.db, self.order)
         self.assertEqual(seen, [91001, 91002])
@@ -54,7 +54,7 @@ class CalculationAtomicityTests(EmployeeAuthorizationReviewTests):
         self.assert_old_values()
 
     def test_serialization_failure_happens_before_any_cost_write(self):
-        with patch('app.orders.php_dumps', side_effect=ValueError('snapshot serialization failed')):
+        with patch('app.orders.orders.php_dumps', side_effect=ValueError('snapshot serialization failed')):
             with self.assertRaisesRegex(ValueError, 'serialization failed'):
                 calculate_order(self.db, self.order)
         self.db.commit()
@@ -132,7 +132,7 @@ class CalculationAtomicityTests(EmployeeAuthorizationReviewTests):
                 raise ValueError('injected late failure')
             return original(db, blank, *args, **kwargs)
 
-        with patch('app.orders.calculate_blank', side_effect=fail_second):
+        with patch('app.orders.orders.calculate_blank', side_effect=fail_second):
             response = self.client.post('/api/orders/91001/recalculate', headers=self.headers)
         self.assertEqual(response.status_code, 422, response.text)
         self.assertEqual(response.json()['error'], 'invalid_calculation_input')

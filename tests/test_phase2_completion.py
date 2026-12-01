@@ -2,8 +2,8 @@
 from decimal import Decimal
 import unittest
 
-from app.models import Blank, Order, PayrollOrder
-from app.php_serialization import dumps
+from app.infrastructure.models import Blank, Order, PayrollOrder
+from app.shared.php_serialization import dumps
 from tests.test_phase2_accounting import Phase2AccountingTests
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
@@ -79,8 +79,8 @@ class HistoricalLimitsTests(unittest.TestCase):
             self.assertEqual(self.snapshot(), before)
 
     def test_wide_finishing_material_snapshot_and_component_values(self):
-        from app.models import BlankAfterprint
-        from app.orders import calculate_order
+        from app.infrastructure.models import BlankAfterprint
+        from app.orders.orders import calculate_order
         from tests.phase2_production_fixture import seed_production_references
         seed_production_references(self.db)
         order = Order(id=97002, title='P2 wide finishing', order_type='wide',
@@ -114,9 +114,9 @@ class LinkedLifecycleTests(unittest.TestCase):
         from io import BytesIO
         from unittest.mock import patch
         import xlrd
-        from app.models import Bill, OrderStatus, Payment, Report
+        from app.infrastructure.models import Bill, OrderStatus, Payment, Report
         from tests.phase2_production_fixture import seed_production_references
-        from app.orders import calculate_order
+        from app.orders.orders import calculate_order
         self.grant('view_menu_orders', 'edit_orders', 'view_accounting_bills',
             'edit_accounting_bills', 'view_menu_reports_payrolls', 'edit_reports_payrolls',
             'view_menu_references_paper', 'view_menu_references_printers',
@@ -197,11 +197,11 @@ class LinkedLifecycleTests(unittest.TestCase):
             self.assertEqual(self.client.get(payroll_path).json()['item'], paid)
         self.assertEqual(self.db.get(Order, 97001).bill_id, 97001)
         before = self.snapshot()
-        original = __import__('app.orders', fromlist=['calculate_blank']).calculate_blank
+        original = __import__('app.orders.orders', fromlist=['calculate_blank']).calculate_blank
         def fail_after_computation(*args, **kwargs):
             original(*args, **kwargs)
             raise ValueError('P2 induced computation failure')
-        with patch('app.orders.calculate_blank', side_effect=fail_after_computation):
+        with patch('app.orders.orders.calculate_blank', side_effect=fail_after_computation):
             with self.assertRaisesRegex(ValueError, 'induced'):
                 calculate_order(self.db, self.db.get(Order, 97001))
         self.assertEqual(self.snapshot(), before)

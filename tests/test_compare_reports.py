@@ -5,7 +5,7 @@ from pathlib import Path
 import xlwt
 from reportlab.pdfgen import canvas
 
-from app.compare_reports import compare
+from app.infrastructure.compare_reports import compare
 
 
 class ReportComparisonTests(unittest.TestCase):

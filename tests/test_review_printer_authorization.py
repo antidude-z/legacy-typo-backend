@@ -1,6 +1,6 @@
 """S03 printer hierarchy: real sessions, ownership and deleted-parent checks."""
 from datetime import datetime
-from app.models import Printer, PrinterField, PrinterProcess, PrinterProcessStage, PaperFormat
+from app.infrastructure.models import Printer, PrinterField, PrinterProcess, PrinterProcessStage, PaperFormat
 from tests import test_review_employee_authorization as fixtures
 
 

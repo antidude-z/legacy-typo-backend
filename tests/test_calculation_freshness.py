@@ -1,14 +1,14 @@
 """F06 snapshot freshness without rewriting historical calculations on reads."""
 from decimal import Decimal
 
-from app.models import Blank, OrderMarkup, Report
-from app.orders import calculation_freshness, calculate_order
+from app.infrastructure.models import Blank, OrderMarkup, Report
+from app.orders.orders import calculation_freshness, calculate_order
 from tests.test_blank_price_snapshot import BlankPriceSnapshotTests
 
 
 class CalculationFreshnessTests(BlankPriceSnapshotTests):
     def test_invalid_form_is_rejected_before_order_changes(self):
-        from app.models import Order
+        from app.infrastructure.models import Order
         for payload in [{'printing':0}, {'printing':'bad'}, {'order_date':'bad'},
                         {'total':'NaN'}, {'markups':[{'type':'paper','value':'NaN'}]}]:
             response = self.client.put('/api/orders/10',headers=self.headers,json={'title':'Must not save',**payload})
@@ -38,7 +38,7 @@ class CalculationFreshnessTests(BlankPriceSnapshotTests):
         self.assertEqual(self.client.get('/reports/order_transcript/item/10').status_code,200)
 
     def test_child_change_and_historical_reads(self):
-        from app.models import Order
+        from app.infrastructure.models import Order
         order = self.db.get(Order,10)
         order.calc_details = 'a:1:{s:8:"printing";i:100;}'
         self.db.commit()

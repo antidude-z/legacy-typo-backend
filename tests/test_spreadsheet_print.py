@@ -7,8 +7,8 @@ import unittest
 import xlrd
 from xlrd.compdoc import CompDoc
 
-from app.reports import build_design_xls, build_economy_xls, build_payment_xls
-from app.spreadsheet_print import ReportWorkbook, apply_report_print
+from app.shared.reports import build_design_xls, build_economy_xls, build_payment_xls
+from app.shared.spreadsheet_print import ReportWorkbook, apply_report_print
 from tests import test_reports as fixtures
 
 
@@ -86,7 +86,7 @@ class SpreadsheetPrintRouteTests(unittest.TestCase):
     seed = fixtures.ReportTests.seed
 
     def test_saved_settings_reach_export_and_xlsx_is_not_advertised(self):
-        from app.models import Report
+        from app.infrastructure.models import Report
         self.seed()
         for paper, orientation in (('A3', 'L'), ('A4', 'P')):
             response = self.client.patch('/api/report-settings/order_economy', json={

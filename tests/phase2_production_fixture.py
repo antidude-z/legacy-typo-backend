@@ -1,7 +1,7 @@
 """Synthetic production references shared by Phase2 API/browser qualification."""
 from datetime import date
 
-from app.models import (Afterprint, AfterprintParameter, AfterprintStage,
+from app.infrastructure.models import (Afterprint, AfterprintParameter, AfterprintStage,
     AfterprintStageMaterial, Compile, CompileStage, CompileStageMaterial, Material,
     Measure, Paper, PaperFormat, PaperType, Prepress, Price, Printer, PrinterField,
     PrinterProcess, PrinterProcessStage, Rate, Redaction)

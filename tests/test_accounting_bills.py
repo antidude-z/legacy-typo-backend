@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, datetime
 from tests import test_reference_dictionaries as fixtures
-from app.models import Bill, Order, Payer, Payment, User
+from app.infrastructure.models import Bill, Order, Payer, Payment, User
 
 
 class BillTests(unittest.TestCase):
@@ -69,7 +69,7 @@ class BillTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/accounting/bills').json()['filter']['filter_text'],'001')
 
     def test_customer_payer_relationship_storage_without_invented_editor(self):
-        from app.models import Customer
+        from app.infrastructure.models import Customer
         payer = Payer(title='Company')
         customer = Customer(title='Client',payers=[payer])
         self.db.add(customer); self.db.commit(); self.db.expire_all()
@@ -79,13 +79,13 @@ class BillTests(unittest.TestCase):
     def test_existing_bill_upgrade_preserves_number(self):
         from unittest.mock import patch
         from sqlalchemy import create_engine, text
-        from app.schema import upgrade_local_schema
+        from app.infrastructure.schema import upgrade_local_schema
         engine = create_engine('sqlite:///:memory:')
         try:
             with engine.begin() as connection:
                 connection.execute(text('CREATE TABLE bills (id INTEGER PRIMARY KEY, number TEXT)'))
                 connection.execute(text("INSERT INTO bills VALUES (1, '001-A')"))
-            with patch('app.schema.engine',engine):
+            with patch('app.infrastructure.schema.engine',engine):
                 upgrade_local_schema(); upgrade_local_schema()
             with engine.connect() as connection:
                 self.assertEqual(tuple(connection.execute(text('SELECT number, amount, currency FROM bills')).one()),('001-A',0,'RUB'))

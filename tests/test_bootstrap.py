@@ -3,9 +3,9 @@ import unittest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.bootstrap import SCHEMA_VERSION, initialize_database, preview_initialization, PERMISSIONS
-from app.db import Base
-from app.models import Format, Option, OrderStatus, PaperFormatFormat, Permission, Rate, Report, ReportParam, Role, SchemaVersion, Service, CustomerContact, User, role_permissions
+from app.infrastructure.bootstrap import SCHEMA_VERSION, initialize_database, preview_initialization, PERMISSIONS
+from app.infrastructure.db import Base
+from app.infrastructure.models import Format, Option, OrderStatus, PaperFormatFormat, Permission, Rate, Report, ReportParam, Role, SchemaVersion, Service, CustomerContact, User, role_permissions
 
 
 class BootstrapTests(unittest.TestCase):
@@ -127,7 +127,7 @@ class BootstrapTests(unittest.TestCase):
         initialize_database(engine)
         with Session(engine) as db:
             self.assertIsNotNone(db.get(Permission, 'edit_reports_payrolls'))
-            from app.reference_works import WORK_CAPABILITIES
+            from app.orders.reference_works import WORK_CAPABILITIES
             for identity, _ in WORK_CAPABILITIES:
                 self.assertIsNotNone(db.get(Permission, identity))
             self.assertEqual(db.scalar(select(Role)).permissions, [])
@@ -173,7 +173,7 @@ class BootstrapTests(unittest.TestCase):
             engine.dispose()
 
     def test_s03_capabilities_are_cataloged_but_never_automatically_assigned(self):
-        from app.s03_policy import policy_payload
+        from app.administration.s03_policy import policy_payload
         capabilities = {domain[action] for domain in policy_payload()['domains'] for action in ('edit', 'delete')}
         engine = self.make_engine()
         initialize_database(engine)

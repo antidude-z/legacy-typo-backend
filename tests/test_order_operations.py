@@ -2,14 +2,14 @@ import unittest
 from datetime import date, datetime
 
 from tests import test_reference_dictionaries as fixtures
-from app.models import Blank, BlankAfterprint, BlankImagesetter, Compile, Order, OrderCompile, OrderMarkup, Prepress, Redaction
-from app.models import OtherWork, OrderOtherWork, Paper, Price
+from app.infrastructure.models import Blank, BlankAfterprint, BlankImagesetter, Compile, Order, OrderCompile, OrderMarkup, Prepress, Redaction
+from app.infrastructure.models import OtherWork, OrderOtherWork, Paper, Price
 
 
 class OrderOperationTests(unittest.TestCase):
     def test_fractional_work_edit_copy_and_calculation(self):
         from decimal import Decimal
-        from app.models import OrderPrepress, OrderRedaction
+        from app.infrastructure.models import OrderPrepress, OrderRedaction
         for operation, field, model, kind in [('prepresses', 'prepress_id', OrderPrepress, 'Prepress'),
                                               ('redactions', 'redaction_id', OrderRedaction, 'Redaction')]:
             created = self.client.post(f'/api/orders/10/{operation}', json={field: 10, 'quantity': '1.25'})
@@ -20,7 +20,7 @@ class OrderOperationTests(unittest.TestCase):
             self.db.add(Price(priceable_type=f'App\\{kind}', priceable_id=10, amount=4,
                               currency='RUB', actual_since=date(2020,1,1), actual_from=0))
         self.db.commit()
-        from app.orders import calculate_order
+        from app.orders.orders import calculate_order
         result = calculate_order(self.db, self.db.get(Order,10))
         self.assertEqual(Decimal(result['components']['design']), Decimal('11'))
         copied = self.client.post('/api/orders/10/copy', json={}).json()['id']

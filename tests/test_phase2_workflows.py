@@ -6,10 +6,10 @@ from io import BytesIO
 from pypdf import PdfReader
 import xlrd
 
-from app.models import (Afterprint, AfterprintStage, Bill, Blank, Compile, Customer,
+from app.infrastructure.models import (Afterprint, AfterprintStage, Bill, Blank, Compile, Customer,
     Material, Order, OrderStatus, Paper, Prepress, Price, Printer,
     PrinterProcess, PrinterProcessStage, Rate, Redaction, Report)
-from app.orders import calculation_input_errors, resolve_price
+from app.orders.orders import calculation_input_errors, resolve_price
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

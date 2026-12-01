@@ -3,7 +3,7 @@ from datetime import date
 import unittest
 from unittest.mock import patch
 
-from app.models import Bill, Order, OrderStatus, Paper, Payroll, Report, ReportParam
+from app.infrastructure.models import Bill, Order, OrderStatus, Paper, Payroll, Report, ReportParam
 from tests import test_review_employee_authorization as employee
 
 

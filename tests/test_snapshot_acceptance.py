@@ -5,11 +5,11 @@ from io import BytesIO
 
 from pypdf import PdfReader
 
-from app.models import (Order, Blank, Paper, PaperFormat, Printer, PrinterField,
+from app.infrastructure.models import (Order, Blank, Paper, PaperFormat, Printer, PrinterField,
     PrinterProcess, PrinterProcessStage, Price, Afterprint, AfterprintStage,
     AfterprintStageMaterial, BlankAfterprint, Material, Measure, Compile,
     CompileStage, CompileStageMaterial, OrderCompile, Report)
-from app.php_serialization import loads, dumps
+from app.shared.php_serialization import loads, dumps
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

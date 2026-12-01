@@ -8,9 +8,9 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.db import Base, get_db
+from app.infrastructure.db import Base, get_db
 from app.main import app
-from app.models import Action, Permission, Role, User
+from app.infrastructure.models import Action, Permission, Role, User
 
 
 class EmployeeAuthorizationReviewTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class EmployeeAuthorizationReviewTests(unittest.TestCase):
 
     def setUp(self):
         if self.mysql:
-            from app.mysql_test_guard import verify_test_database
+            from app.infrastructure.mysql_test_guard import verify_test_database
             url = os.environ['MYSQL_ADMIN_TEST_URL']
             verify_test_database(url, os.getenv('DATABASE_URL'))
             self.engine = create_engine(url)
@@ -269,7 +269,7 @@ class EmployeeAuthorizationReviewTests(unittest.TestCase):
                          json={'permissions': {'view_menu_options_permissions': [self.role.id]}}).status_code, 200)
 
     def test_last_admin_demotion_by_cli_and_repeated_matrix_revocation_are_denied(self):
-        from app.assign_role import assign_role
+        from app.administration.assign_role import assign_role
         self.grant('user_delete', 'user_edit', 'view_menu_options_permissions')
         staff = Role(title='Ordinary staff')
         self.db.add(staff); self.db.commit()

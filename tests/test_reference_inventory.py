@@ -1,6 +1,6 @@
 import unittest
 from tests import test_reference_dictionaries as fixtures
-from app.models import Material, Paper
+from app.infrastructure.models import Material, Paper
 
 
 class ReferenceInventoryTests(unittest.TestCase):
@@ -13,7 +13,7 @@ class ReferenceInventoryTests(unittest.TestCase):
     def test_existing_inventory_schema_upgrade_preserves_data(self):
         from unittest.mock import patch
         from sqlalchemy import create_engine, text
-        from app.schema import upgrade_local_schema
+        from app.infrastructure.schema import upgrade_local_schema
 
         engine = create_engine('sqlite:///:memory:')
         try:
@@ -22,7 +22,7 @@ class ReferenceInventoryTests(unittest.TestCase):
                 connection.execute(text("INSERT INTO papers VALUES (1, 'Existing paper')"))
                 connection.execute(text('CREATE TABLE materials (id INTEGER PRIMARY KEY, title TEXT)'))
                 connection.execute(text("INSERT INTO materials VALUES (1, 'Existing material')"))
-            with patch('app.schema.engine', engine):
+            with patch('app.infrastructure.schema.engine', engine):
                 upgrade_local_schema()
                 upgrade_local_schema()
             with engine.connect() as connection:

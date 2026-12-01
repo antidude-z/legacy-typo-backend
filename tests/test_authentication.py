@@ -13,12 +13,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
-from app.db import Base, get_db
+from app.infrastructure.db import Base, get_db
 from app.main import app
-from app.models import PasswordReset, User
-from app.csrf import CSRF_COOKIE
-from app.config import SESSION_COOKIE
-from app.clock import utc_now
+from app.infrastructure.models import PasswordReset, User
+from app.administration.csrf import CSRF_COOKIE
+from app.infrastructure.config import SESSION_COOKIE
+from app.shared.clock import utc_now
 
 
 class AuthenticationTests(unittest.TestCase):

@@ -16,11 +16,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.db import Base, get_db
+from app.infrastructure.db import Base, get_db
 from app.main import app
-from app.models import Bill, Payment, Permission, Role, User
-from app.mysql_test_guard import verify_test_database
-from app.config import SESSION_COOKIE, SESSION_SECRET, SESSION_MINUTES
+from app.infrastructure.models import Bill, Payment, Permission, Role, User
+from app.infrastructure.mysql_test_guard import verify_test_database
+from app.infrastructure.config import SESSION_COOKIE, SESSION_SECRET, SESSION_MINUTES
 
 
 class SessionSecurityScenarios:

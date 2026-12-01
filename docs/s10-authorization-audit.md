@@ -72,14 +72,14 @@ separately named disposable MySQL. No working/live database was mutated.
   **634 tests, OK, 218 opt-in skips**.
 - Final focused audit/permissions/residual grants: **21 tests OK**. The earlier
   focused run including payroll compatibility tests passed **25 tests**.
-- `python -m scripts.s04_mysql_qa --finding S10`: **6 tests InnoDB and 6 tests
+- `python -m scripts.qa.s04_mysql_qa --finding S10`: **6 tests InnoDB and 6 tests
   MyISAM, all OK**, with isolated guarded databases and cleanup.
 - Frontend `npm.cmd test`: **21 helpers passed**.
 - Backend/frontend Docker builds succeeded; frontend production Vite build
   succeeded in the locked-dependency Docker environment. The initial host build
   could not start because local Vite dependencies were absent; it is not counted
   as a successful build.
-- `python -m scripts.s04_browser_qa`: **25 browser workflows passed**, including
+- `python -m scripts.qa.s04_browser_qa`: **25 browser workflows passed**, including
   the new payroll-reader check. Owned containers use synthetic data, not live
   service endpoints.
 - Both repository diffs passed whitespace checking.

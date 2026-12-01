@@ -1,7 +1,7 @@
 import unittest
 
-from app.report_contract import audit_report_catalog
-from app.models import Report, ReportParam
+from app.shared.report_contract import audit_report_catalog
+from app.infrastructure.models import Report, ReportParam
 from tests import test_reference_dictionaries as fixtures
 
 

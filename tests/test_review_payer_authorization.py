@@ -1,6 +1,6 @@
 """S03 payer capability combinations with real sessions and valid resources."""
 from datetime import datetime
-from app.models import Payer
+from app.infrastructure.models import Payer
 from tests import test_review_employee_authorization as fixtures
 
 

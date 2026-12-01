@@ -5,7 +5,7 @@ import re
 
 from fastapi.routing import APIRoute
 from app.main import app
-from app.s03_policy import KINDS, declared_routes, domain_policy, in_scope
+from app.administration.s03_policy import KINDS, declared_routes, domain_policy, in_scope
 from tests import test_review_employee_authorization as fixtures
 
 

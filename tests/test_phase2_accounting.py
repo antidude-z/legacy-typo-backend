@@ -6,7 +6,7 @@ import unittest
 from sqlalchemy import text
 import xlrd
 
-from app.models import Bill, Order, Payment
+from app.infrastructure.models import Bill, Order, Payment
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

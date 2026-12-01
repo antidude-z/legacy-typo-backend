@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from app.deployment import validate_compose, validate_mysql_url, validate_nginx_proxy
+from app.infrastructure.deployment import validate_compose, validate_mysql_url, validate_nginx_proxy
 
 
 ROOT = Path(__file__).resolve().parents[2]

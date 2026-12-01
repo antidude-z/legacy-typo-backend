@@ -2,9 +2,9 @@ import unittest
 
 from sqlalchemy import create_engine, text
 
-from app.db import Base
-from app.historical_audit import audit_database
-from app import models  # noqa: F401
+from app.infrastructure.db import Base
+from app.infrastructure.historical_audit import audit_database
+from app.infrastructure import models  # noqa: F401
 
 
 class HistoricalAuditTests(unittest.TestCase):

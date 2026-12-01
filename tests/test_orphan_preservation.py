@@ -2,7 +2,7 @@
 from datetime import date
 import unittest
 
-from app.models import Bill, Blank, Customer, Order, OrderPrepress
+from app.infrastructure.models import Bill, Blank, Customer, Order, OrderPrepress
 from tests import test_reference_dictionaries as fixtures
 
 

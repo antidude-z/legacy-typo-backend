@@ -57,7 +57,7 @@ From the backend repository:
 
 ```text
 .venv\Scripts\python.exe -W error -m unittest tests.test_payment_requisites tests.test_reports tests.test_report_golden_data tests.test_review_report_authorization -q
-.venv\Scripts\python.exe -m scripts.browser_local_qa f14-payment-requisites --reporter=line
+.venv\Scripts\python.exe -m scripts.qa.browser_local_qa f14-payment-requisites --reporter=line
 ```
 
 These use guarded disposable SQLite and synthetic requisites. Browser acceptance

@@ -5,14 +5,14 @@ import bcrypt
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models import Role, PasswordReset
-from app.clock import utc_now
-from app.config import SESSION_COOKIE, SESSION_SECRET
+from app.infrastructure.models import Role, PasswordReset
+from app.shared.clock import utc_now
+from app.infrastructure.config import SESSION_COOKIE, SESSION_SECRET
 from itsdangerous import TimestampSigner
 import base64
 import json
 from sqlalchemy import create_engine, text, inspect
-from app.schema import migration_2026_11_26_01
+from app.infrastructure.schema import migration_2026_11_26_01
 from tests import test_review_employee_authorization as fixtures
 
 

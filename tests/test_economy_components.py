@@ -4,9 +4,9 @@ from types import SimpleNamespace
 import unittest
 import xlrd
 
-from app.reports import build_economy_xls
-from app.models import Order, Report
-from app.php_serialization import dumps
+from app.shared.reports import build_economy_xls
+from app.infrastructure.models import Order, Report
+from app.shared.php_serialization import dumps
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

@@ -6,11 +6,11 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db import Base
-from app.models import (Afterprint, AfterprintStage, Blank, Material, Order, OrderMarkup, Paper, Price,
+from app.infrastructure.db import Base
+from app.infrastructure.models import (Afterprint, AfterprintStage, Blank, Material, Order, OrderMarkup, Paper, Price,
                         Printer, PrinterProcess, PrinterProcessStage, Rate)
-from app.orders import calculate_afterprint, calculate_order, calculate_printer, currency_rate, resolve_price
-from app.php_serialization import loads
+from app.orders.orders import calculate_afterprint, calculate_order, calculate_printer, currency_rate, resolve_price
+from app.shared.php_serialization import loads
 
 
 class CalculationMatrixTests(unittest.TestCase):

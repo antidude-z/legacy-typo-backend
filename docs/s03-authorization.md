@@ -70,7 +70,7 @@ leave partial test DDL; inspect/reset only the guarded disposable database.
 Browser checks use synthetic `data/browser-e2e.db`, never the working service.
 The standard frontend Playwright command remains available. On this Windows host
 Playwright 1.65.1 completes assertions but can hang at shutdown, even on Node 26.
-`scripts.browser_local_qa` owns/checks/cleans local servers but does not claim to
+`scripts.qa.browser_local_qa` owns/checks/cleans local servers but does not claim to
 repair Playwright worker shutdown. A clean full run was obtained in an isolated
 Linux Playwright 1.65.1 container with Node 26; see review-progress.md for counts.
 

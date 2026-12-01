@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.schema_inventory import compare_schemas, dump_schema
+from app.infrastructure.schema_inventory import compare_schemas, dump_schema
 
 
 class SchemaInventoryTests(unittest.TestCase):

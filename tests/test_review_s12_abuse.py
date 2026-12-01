@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from app.auth_abuse import reserve, WINDOW, POLICIES
-from app.models import PasswordReset, User
+from app.administration.auth_abuse import reserve, WINDOW, POLICIES
+from app.infrastructure.models import PasswordReset, User
 from tests import test_authentication as auth
 
 
@@ -37,8 +37,8 @@ class AbuseEndpointTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / 'budgets.db'
         self.addCleanup(patch.stopall)
-        patch('app.auth_abuse.PRODUCTION', True).start()
-        patch('app.auth_abuse.LOGIN_LIMIT_DB', self.path).start()
+        patch('app.administration.auth_abuse.PRODUCTION', True).start()
+        patch('app.administration.auth_abuse.LOGIN_LIMIT_DB', self.path).start()
         self.headers = {'X-CSRF-Token': self.client.get('/api/csrf-token').json()['token']}
 
     def test_reset_aliases_share_account_budget_and_preserve_token_when_limited(self):
@@ -62,7 +62,7 @@ class AbuseEndpointTests(unittest.TestCase):
         self.assertEqual(before, self.db.query(User).count())
 
     def test_store_failure_fails_closed_without_mail(self):
-        with patch('app.auth_abuse.LOGIN_LIMIT_DB', self.path.parent), patch('app.main.deliver_reset_mail') as mail:
+        with patch('app.administration.auth_abuse.LOGIN_LIMIT_DB', self.path.parent), patch('app.main.deliver_reset_mail') as mail:
             response = self.client.post('/api/password/email', headers=self.headers, data={'email': self.user.email})
             self.assertEqual(response.status_code, 503)
             mail.assert_not_called()
@@ -93,7 +93,7 @@ class AbuseEndpointTests(unittest.TestCase):
         self.assertEqual(before, self.user.password)
 
     def test_login_budget_cannot_be_bypassed_by_switching_alias(self):
-        with patch('app.auth_abuse.POLICIES', {**POLICIES, 'login': (2, 100, 1000)}):
+        with patch('app.administration.auth_abuse.POLICIES', {**POLICIES, 'login': (2, 100, 1000)}):
             for _ in range(2):
                 self.assertEqual(self.client.post('/api/auth/login', headers=self.headers, data={'email': self.user.email, 'password': 'wrong'}).status_code, 422)
             self.assertEqual(self.client.post('/auth/login', headers=self.headers, data={'email': self.user.email, 'password': self.password}).status_code, 429)

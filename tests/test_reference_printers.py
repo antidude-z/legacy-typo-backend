@@ -1,6 +1,6 @@
 import unittest
 from tests.test_reference_dictionaries import ReferenceDictionaryTests
-from app.models import Printer
+from app.infrastructure.models import Printer
 
 
 class ReferencePrinterTests(ReferenceDictionaryTests):

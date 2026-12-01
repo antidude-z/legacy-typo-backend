@@ -1,6 +1,6 @@
 """S03 afterprint hierarchy, real sessions and disposable SQLite only."""
 from datetime import datetime
-from app.models import Afterprint, AfterprintStage, AfterprintStageMaterial, Material
+from app.infrastructure.models import Afterprint, AfterprintStage, AfterprintStageMaterial, Material
 from tests import test_review_employee_authorization as fixtures
 
 

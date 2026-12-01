@@ -3,8 +3,8 @@ from datetime import date, datetime
 from decimal import Decimal
 import unittest
 
-from app.models import Order, Paper, Price
-from app.orders import calculate_order, resolve_price
+from app.infrastructure.models import Order, Paper, Price
+from app.orders.orders import calculate_order, resolve_price
 from tests import test_review_employee_authorization as fixtures
 
 

@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import patch
 from sqlalchemy import select
 
-from app.models import Permission, Role, role_permissions
-from app.permission_audit import AUTHORIZATION_MATRIX, DEDICATED_PERMISSION_IDS
+from app.infrastructure.models import Permission, Role, role_permissions
+from app.administration.permission_audit import AUTHORIZATION_MATRIX, DEDICATED_PERMISSION_IDS
 from tests import test_reference_dictionaries as fixtures
 
 
@@ -62,7 +62,7 @@ class PermissionMatrixTests(unittest.TestCase):
         self.assertGreaterEqual(len(AUTHORIZATION_MATRIX), 15)
         self.assertEqual(len({(row['method'], row['path']) for row in AUTHORIZATION_MATRIX}), len(AUTHORIZATION_MATRIX))
         self.assertTrue(all(row['unauthenticated'] == 401 for row in AUTHORIZATION_MATRIX))
-        from app.s03_policy import policy_payload
+        from app.administration.s03_policy import policy_payload
         known = set(DEDICATED_PERMISSION_IDS) | {'restore_trashed'}
         for domain in policy_payload()['domains']:
             known.update(domain['read_any'])

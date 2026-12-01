@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.reconcile_dump import audit_dump
+from app.infrastructure.reconcile_dump import audit_dump
 
 
 class DumpReconciliationTests(unittest.TestCase):

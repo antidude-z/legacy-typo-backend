@@ -5,15 +5,15 @@ from pathlib import Path
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.db import Base
-from app.import_dump import import_dump
-from app.models import Option, Order
+from app.infrastructure.db import Base
+from app.infrastructure.import_dump import import_dump
+from app.infrastructure.models import Option, Order
 
 
 class DumpImportTests(unittest.TestCase):
     def test_fractional_work_quantities_are_not_truncated(self):
         from decimal import Decimal
-        from app.models import OrderPrepress, OrderRedaction
+        from app.infrastructure.models import OrderPrepress, OrderRedaction
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'work.sql'
             path.write_text("INSERT INTO `order_prepresses` (`id`,`order_id`,`prepress_id`,`quantity`) VALUES (1,7,2,1.25);\n"

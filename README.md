@@ -1,5 +1,14 @@
 # Typography backend
 
+## Project structure
+
+See [C4-aligned architecture](docs/architecture.md) for the mapping from the user's
+service-design PDF to `app/administration/`, `app/orders/`, `app/production/`,
+`app/accounting/`, `app/shared/`, and `app/infrastructure/`.
+The stable HTTP entry point remains `app.main:app`. QA commands now live under
+`scripts.qa`, for example `uv run python -m scripts.qa.phase2_qa --scenario 06`.
+Use these package paths instead of the flat paths in older historical run logs.
+
 ## Staff admission and registration
 
 Public registration is disabled by default on both aliases. Only set
@@ -10,7 +19,7 @@ Business endpoints require an active, non-fired account with an existing role
 containing permissions; individual endpoint permissions still apply separately.
 Roleless and empty-permission accounts retain login, logout and password recovery.
 Review unassigned accounts without changing them using
-`uv run python -m app.audit_pending_accounts`. Output contains IDs and state,
+`uv run python -m app.administration.audit_pending_accounts`. Output contains IDs and state,
 not credentials. No account is deleted automatically; registration age cannot
 be inferred because the mapped user schema has no creation timestamp.
 
@@ -71,7 +80,7 @@ storage/report contract; they are not an advertised capability of this migration
 `uv run python -W error -m unittest discover -s tests -q` runs the backend suite
 with warnings treated as errors. The frozen lock includes Python 3.14-compatible
 FastAPI/Starlette, SQLAlchemy and Uvicorn; TestClient uses `httpx2`. SQL DATETIME
-values remain naive UTC through `app.clock.utc_now`, not local time. CLI audit
+values remain naive UTC through `app.shared.clock.utc_now`, not local time. CLI audit
 and import engines are explicitly disposed. `requirements.txt` is a generated
 runtime-only export; Docker continues to install the frozen `uv.lock`.
 
@@ -97,7 +106,7 @@ is performed: inventory, backup, approve and migrate affected tables separately
 before enabling persisted recalculation on an older MyISAM deployment. Direct
 DBA writes/DDL and crash recovery remain operational responsibilities.
 
-Run `python -m scripts.s04_mysql_qa --finding F21` for guarded disposable Docker
+Run `python -m scripts.qa.s04_mysql_qa --finding F21` for guarded disposable Docker
 InnoDB/MyISAM regression checks; never point mutation tests at a working database.
 
 ## Production security
@@ -130,7 +139,7 @@ forwarding is configured. End-to-end HTTPS/SMTP delivery remains operator QA.
 From the actual backend repository (`rework/legacy-typo-backend`):
 
 ```powershell
-.\.venv\Scripts\python.exe -W error -m scripts.mysql_local_fullclone_qa `
+.\.venv\Scripts\python.exe -W error -m scripts.qa.mysql_local_fullclone_qa `
   --dump ..\dump_full.sql --confirm RESET-typography_fullclone_test `
   --output ..\..\qa-local-fullclone-results
 ```
@@ -163,7 +172,7 @@ sequence. Clone recovery tooling refuses working-database credentials and target
 
 ## Schema drift checks
 
-Run `uv run python -m app.schema_audit --output data/schema-drift.json` for a
+Run `uv run python -m app.infrastructure.schema_audit --output data/schema-drift.json` for a
 read-only model/database inventory of types, decimal precision, nullability,
 defaults, indexes, uniqueness, and foreign keys. Client-side defaults are listed
 separately from database defaults; differences are not automatically repaired.
@@ -197,7 +206,7 @@ creates fixtures and leaves them in that test database for inspection. Never
 use a business database. Without this variable the MySQL integration test skips.
 
 For the existing full clone, set `MYSQL_TEST_URL` to the dedicated
-`typography_fullclone_test` database and run `uv run python -m app.run_mysql_tests`.
+`typography_fullclone_test` database and run `uv run python -m app.infrastructure.run_mysql_tests`.
 The runner checks the target name and configured `DATABASE_URL`, reports test
 results without printing credentials, and refuses skipped tests. It mutates the
 clone and does not create or reset it. Use separate test credentials restricted
@@ -233,7 +242,7 @@ checksums before and after. Concurrent business edits can change checksums and
 fail this check; schedule a quiet validation window. Checksums cover these three
 tables only; restricted database grants provide the mutation boundary.
 
-Standalone reset is available via `python -m app.mysql_clone_reset DUMP
+Standalone reset is available via `python -m app.infrastructure.mysql_clone_reset DUMP
 --confirm RESET-typography_fullclone_test --report reset.json`, with
 `MYSQL_TEST_DEFAULTS_FILE` pointing to a protected MySQL client option file.
 Dump SQL is executed only by this opt-in command using clone-restricted grants;
@@ -263,8 +272,8 @@ preserved legacy dump.
 ```powershell
 cd rework\backend
 uv sync
-uv run python -m app.migrate upgrade
-uv run python -m app.bootstrap
+uv run python -m app.infrastructure.migrate upgrade
+uv run python -m app.infrastructure.bootstrap
 uv run uvicorn app.main:app --reload
 ```
 
@@ -273,7 +282,7 @@ database. Never use the working SQLite file as an importer target.
 
 ## Production MySQL migration
 
-`rework/dump_full.sql` is the legacy source dump. The safe `app.import_dump`
+`rework/dump_full.sql` is the legacy source dump. The safe `app.infrastructure.import_dump`
 converter is for disposable SQLite analysis only; it never executes SQL and is
 not the production MySQL import procedure.
 
@@ -292,9 +301,9 @@ DATABASE_URL=mysql+pymysql://typography:password@mysql:3306/typography
 7. Apply tracked upgrades and idempotent catalog initialization:
 
 ```powershell
-uv run python -m app.migrate upgrade
-uv run python -m app.bootstrap
-uv run python -m app.diagnostics --output data/diagnostics.json
+uv run python -m app.infrastructure.migrate upgrade
+uv run python -m app.infrastructure.bootstrap
+uv run python -m app.infrastructure.diagnostics --output data/diagnostics.json
 ```
 
 8. Run the backend/frontend suites and complete the browser, report-output,
@@ -305,11 +314,11 @@ The application never imports or overwrites historical data at startup.
 ## Controlled dump analysis
 
 ```powershell
-uv run python -m app.schema_inventory ..\dump_full.sql --output docs\schema-inventory.json
-uv run python -m app.reconcile_dump ..\dump_full.sql --output docs\dump-reconciliation.json
-uv run python -m app.import_dump ..\dump_full.sql --target ..\data\dump-test.db --dry-run --limit 100
-uv run python -m app.validate_import ..\data\dump-test.db --output docs\import-validation.json
-uv run python -m app.historical_audit ..\data\dump-test.db --output docs\historical-audit.json
+uv run python -m app.infrastructure.schema_inventory ..\dump_full.sql --output docs\schema-inventory.json
+uv run python -m app.infrastructure.reconcile_dump ..\dump_full.sql --output docs\dump-reconciliation.json
+uv run python -m app.infrastructure.import_dump ..\dump_full.sql --target ..\data\dump-test.db --dry-run --limit 100
+uv run python -m app.infrastructure.validate_import ..\data\dump-test.db --output docs\import-validation.json
+uv run python -m app.infrastructure.historical_audit ..\data\dump-test.db --output docs\historical-audit.json
 ```
 
 These tools use disposable SQLite files and are not a production import path.

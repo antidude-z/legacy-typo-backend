@@ -6,10 +6,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.db import Base, get_db
+from app.infrastructure.db import Base, get_db
 from app.main import app
 from tests.staff_fixture import admit_mock_staff
-from app.models import Measure, Order, PaperFormat, PaperType, User
+from app.infrastructure.models import Measure, Order, PaperFormat, PaperType, User
 
 
 class ReferenceDictionaryTests(unittest.TestCase):

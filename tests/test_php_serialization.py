@@ -1,7 +1,7 @@
 import unittest
 from decimal import Decimal
 
-from app.php_serialization import dumps, loads
+from app.shared.php_serialization import dumps, loads
 
 
 class PhpSerializationTests(unittest.TestCase):

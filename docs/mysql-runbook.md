@@ -40,10 +40,10 @@ the full-clone script exits. Stop clone writers and retain enough free disk for
 both the database and its backup.
 
 ```sh
-python -m app.mysql_recovery backup /backups/clone-before-upgrade.sql \
+python -m app.infrastructure.mysql_recovery backup /backups/clone-before-upgrade.sql \
   --report /backups/clone-before-upgrade.json
 sha256sum /backups/clone-before-upgrade.sql
-python -m app.mysql_recovery restore /backups/clone-before-upgrade.sql \
+python -m app.infrastructure.mysql_recovery restore /backups/clone-before-upgrade.sql \
   --sha256 EXPECTED_SHA256 --confirm RESET-typography_fullclone_test \
   --report /backups/clone-restored.json
 ```
@@ -68,7 +68,7 @@ the pre-upgrade snapshot before declaring recovery successful.
 4. Import the trusted original dump using that restricted account and a protected
    client option file; never grant it global privileges or point clone tools at it.
 5. Run the chosen backend image with `DATABASE_URL` set to the candidate, applying
-   `python -m app.migrate upgrade`, `python -m app.bootstrap`, and diagnostics.
+   `python -m app.infrastructure.migrate upgrade`, `python -m app.infrastructure.bootstrap`, and diagnostics.
 6. Review historical counts/orphans, reports, permissions, and health before
    switching the application's URL to the candidate. Bootstrap is additive but
    can seed permissions/catalogs; review those changes, not only row counts.

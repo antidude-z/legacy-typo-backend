@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.db import Base, get_db
+from app.infrastructure.db import Base, get_db
 from app.main import app
-from app.models import Bill, Order, Payroll, PayrollOrder
-from app.payroll_safety import duplicate_claims
+from app.infrastructure.models import Bill, Order, Payroll, PayrollOrder
+from app.accounting.payroll_safety import duplicate_claims
 from tests.test_review_employee_authorization import EmployeeAuthorizationReviewTests
 
 

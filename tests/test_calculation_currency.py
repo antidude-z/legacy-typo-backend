@@ -6,10 +6,10 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db import Base
-from app.models import Blank, Material, Order, OrderMarkup, Price, Printer, PrinterProcess, PrinterProcessStage, Rate
-from app.orders import calculate_blank, calculate_order, calculate_wide_printer
-from app.php_serialization import loads
+from app.infrastructure.db import Base
+from app.infrastructure.models import Blank, Material, Order, OrderMarkup, Price, Printer, PrinterProcess, PrinterProcessStage, Rate
+from app.orders.orders import calculate_blank, calculate_order, calculate_wide_printer
+from app.shared.php_serialization import loads
 
 
 class CalculationCurrencyTests(unittest.TestCase):

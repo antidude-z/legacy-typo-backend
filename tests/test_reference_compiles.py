@@ -1,6 +1,6 @@
 import unittest
 from tests import test_reference_dictionaries as fixtures
-from app.models import Compile, CompileStage, Material
+from app.infrastructure.models import Compile, CompileStage, Material
 
 
 class CompileReferenceTests(unittest.TestCase):
