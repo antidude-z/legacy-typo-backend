@@ -1,4 +1,5 @@
 import unittest
+from datetime import date, timedelta
 from tests import test_reference_dictionaries as fixtures
 from app.infrastructure.models import Bill, Payment
 
@@ -41,6 +42,20 @@ class PaymentTests(unittest.TestCase):
         self.assertEqual(self.client.post(other+'/restore').status_code,404)
         for payload in ({'amount':'NaN','payment_date':'2024-01-01'},{'amount':'1.001','payment_date':'2024-01-01'},{'amount':1,'payment_date':'31.02.2024'}):
             self.assertEqual(self.client.post(base,json=payload).status_code,422)
+
+    def test_future_payment_is_rejected_without_changing_rows_or_totals(self):
+        base = self.bills()
+        today = date.today().isoformat()
+        future = (date.today() + timedelta(days=1)).isoformat()
+        identity = self.client.post(base, json={'amount':'12.34','payment_date':today}).json()['id']
+        for method, url in ((self.client.post, base), (self.client.patch, f'{base}/{identity}')):
+            response = method(url, json={'amount':'99','payment_date':future})
+            self.assertEqual(response.status_code, 422, response.text)
+            self.assertIn('будущем', response.json()['detail'])
+        self.db.expire_all()
+        self.assertEqual(self.db.query(Payment).count(), 1)
+        self.assertEqual(str(self.db.get(Payment, identity).amount), '12.34')
+        self.assertEqual(self.client.get('/api/accounting/bills/1').json()['item']['paid_sum'], '12.34')
 
     def test_permissions_deleted_bill_and_permanent_delete(self):
         base = self.bills()

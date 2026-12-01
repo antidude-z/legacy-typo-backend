@@ -41,10 +41,11 @@ def register_printer_routes(app, current_user):
         processes = db.scalars(process_query.order_by(PrinterProcess.id)).all()
         return {"item": {"id": row.id, "title": row.title, "need_imagesetter": row.need_imagesetter, "production_book": row.production_book, "production_poly": row.production_poly, "production_souvenir": row.production_souvenir, "production_wide": row.production_wide, "deleted": row.deleted_at is not None}, "processes": [{"id": x.id, "title": x.title, "colors_front": x.colors_front, "colors_back": x.colors_back, "resolution": x.resolution, "rejection": x.rejection} for x in processes], **printer_permissions(user)}
 
+    @app.post("/api/references/printers", tags=["references"])
     @app.patch("/api/references/printers/{identity}", tags=["references"])
-    def printer_update(identity: int, request: Request, payload: dict, db: Session = Depends(get_db)):
+    def printer_update(request: Request, payload: dict, identity: int | None = None, db: Session = Depends(get_db)):
         user = require_printer_action(request, current_user(request, db))
-        row = db.get(Printer, identity)
+        row = db.get(Printer, identity) if identity is not None else Printer()
         if user is None: return JSONResponse({"error": "unauthorized"}, status_code=401)
         if row is None or row.deleted_at: return JSONResponse({"error": "not_found"}, status_code=404)
         if not isinstance(payload.get("title"), str) or not payload["title"].strip() or len(payload["title"]) > 50: return JSONResponse({"error": "invalid_printer"}, status_code=422)
@@ -54,7 +55,8 @@ def register_printer_routes(app, current_user):
         row.title = payload["title"]
         for field in ("need_imagesetter", "production_book", "production_poly", "production_souvenir", "production_wide"):
             setattr(row, field, payload.get(field, False) in (True, 1, "1"))
-        db.commit(); return {"status": "ok"}
+        db.add(row)
+        db.commit(); return {"status": "ok", "id": row.id}
 
     @app.delete("/api/references/printers/{identity}", tags=["references"])
     def printer_delete(identity: int, request: Request, db: Session = Depends(get_db)):

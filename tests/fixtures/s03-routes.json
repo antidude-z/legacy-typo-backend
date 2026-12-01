@@ -581,6 +581,11 @@
   ],
   [
     "POST",
+    "/api/references/paper",
+    "app.production.reference_inventory"
+  ],
+  [
+    "POST",
     "/api/references/paper/create",
     "app.production.reference_inventory"
   ],
@@ -588,6 +593,11 @@
     "POST",
     "/api/references/paper/{identity}/restore",
     "app.production.reference_inventory"
+  ],
+  [
+    "POST",
+    "/api/references/printers",
+    "app.production.reference_printers"
   ],
   [
     "POST",
@@ -602,6 +612,16 @@
   [
     "POST",
     "/api/references/printers/{printer_id}/fields",
+    "app.production.printer_children"
+  ],
+  [
+    "POST",
+    "/api/references/printers/{printer_id}/processes",
+    "app.production.printer_children"
+  ],
+  [
+    "POST",
+    "/api/references/printers/{printer_id}/processes/{process_id}/stages",
     "app.production.printer_children"
   ],
   [

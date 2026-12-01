@@ -1077,6 +1077,14 @@
   },
   {
     "method": "POST",
+    "path": "/api/references/paper",
+    "module": "app.production.reference_inventory",
+    "policies": [
+      "reference_paper"
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/api/references/paper/create",
     "module": "app.production.reference_inventory",
     "policies": [
@@ -1109,6 +1117,14 @@
   },
   {
     "method": "GET",
+    "path": "/api/references/printers",
+    "module": "app.production.reference_printers",
+    "policies": [
+      "reference_printers"
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/api/references/printers",
     "module": "app.production.reference_printers",
     "policies": [
@@ -1158,6 +1174,22 @@
   {
     "method": "POST",
     "path": "/api/references/printers/{printer_id}/fields",
+    "module": "app.production.printer_children",
+    "policies": [
+      "reference_printers"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/references/printers/{printer_id}/processes",
+    "module": "app.production.printer_children",
+    "policies": [
+      "reference_printers"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/references/printers/{printer_id}/processes/{process_id}/stages",
     "module": "app.production.printer_children",
     "policies": [
       "reference_printers"

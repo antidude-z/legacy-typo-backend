@@ -105,16 +105,31 @@ def register_printer_child_routes(app, current_user):
         db.add(row); db.commit()
         return {"item": serialize(row, kind), **printer_permissions(user)}
 
-    @app.post("/api/references/printers/{printer_id}/fields")
-    def store_field(printer_id: int, request: Request, payload: dict, db: Session = Depends(get_db)):
-        context(printer_id, "fields", request, db)
+    def store_child(printer_id, kind, request, payload, process_id, db):
+        _, model = context(printer_id, kind, request, db, process_id)
         try:
-            values = child_values("fields", payload, db)
+            values = child_values(kind, payload, db)
         except (ValueError, TypeError, InvalidOperation) as error:
             raise HTTPException(422, str(error))
-        row = PrinterField(printer_id=printer_id, **values)
+        parent = {"printer_process_id": process_id} if kind == "stages" else {"printer_id": printer_id}
+        if kind == 'stages':
+            weight = db.scalar(select(func.max(model.weight)).where(model.printer_process_id == process_id, model.deleted_at.is_(None)))
+            values['weight'] = 0 if weight is None else weight + 1
+        row = model(**parent, **values)
         db.add(row); db.commit()
         return {"id": row.id}
+
+    @app.post("/api/references/printers/{printer_id}/fields")
+    def store_field(printer_id: int, request: Request, payload: dict, db: Session = Depends(get_db)):
+        return store_child(printer_id, 'fields', request, payload, None, db)
+
+    @app.post("/api/references/printers/{printer_id}/processes")
+    def store_process(printer_id: int, request: Request, payload: dict, db: Session = Depends(get_db)):
+        return store_child(printer_id, 'processes', request, payload, None, db)
+
+    @app.post("/api/references/printers/{printer_id}/processes/{process_id}/stages")
+    def store_stage(printer_id: int, process_id: int, request: Request, payload: dict, db: Session = Depends(get_db)):
+        return store_child(printer_id, 'stages', request, payload, process_id, db)
 
     @app.get("/api/references/printers/{printer_id}/{kind}/{identity}")
     @app.get("/api/references/printers/{printer_id}/processes/{process_id}/{kind}/{identity}")

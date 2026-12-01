@@ -116,11 +116,12 @@ def register_inventory_routes(app, current_user):
         row = Paper(title=f"{first_type.title} 80 {first_format.title}", type_id=first_type.id, weight=80, format_id=first_format.id, markup=10)
         db.add(row); db.commit(); return {"id": row.id}
 
+    @app.post("/api/references/paper", tags=["references"])
     @app.patch("/api/references/paper/{identity}", tags=["references"])
-    def paper_update(identity: int, request: Request, payload: dict, db: Session = Depends(get_db)):
+    def paper_update(request: Request, payload: dict, identity: int | None = None, db: Session = Depends(get_db)):
         user, error = auth_user(request, current_user, db)
         if error: return error
-        row = db.get(Paper, identity)
+        row = db.get(Paper, identity) if identity is not None else Paper()
         if not row or row.deleted_at: return JSONResponse({"error": "not_found"}, status_code=404)
         try:
             type_id, format_id = integer(payload["type_id"]), integer(payload["format_id"])
@@ -132,7 +133,8 @@ def register_inventory_routes(app, current_user):
             return JSONResponse({"error": "invalid_paper"}, status_code=422)
         row.type_id, row.format_id, row.weight, row.markup = type_id, format_id, weight, markup
         row.title = f"{paper_type.title} {weight} {paper_format.title}"
-        db.commit(); return {"status": "ok", "title": row.title}
+        db.add(row)
+        db.commit(); return {"status": "ok", "title": row.title, "id": row.id}
 
     @app.delete("/api/references/paper/{identity}", tags=["references"])
     def paper_delete(identity: int, request: Request, db: Session = Depends(get_db)):

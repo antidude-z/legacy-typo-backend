@@ -18,7 +18,10 @@ def payment_values(payload):
             raise ValueError()
     except (InvalidOperation, ValueError, TypeError):
         raise HTTPException(422, "Введите сумму платежа с точностью до копеек.")
-    return {"amount": amount, "payment_date": bill_date(payload.get("payment_date"))}
+    payment_date = bill_date(payload.get("payment_date"))
+    if payment_date > date.today():
+        raise HTTPException(422, "Дата платежа не может быть в будущем.")
+    return {"amount": amount, "payment_date": payment_date}
 
 
 def register_payment_routes(app, current_user):
