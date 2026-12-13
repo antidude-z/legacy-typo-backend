@@ -313,7 +313,7 @@ def serialize_history(db: Session, order_id: int) -> list[dict]:
     } for action in actions]
 
 
-def blank_metadata(db: Session, order_type: str | None = None) -> dict:
+def blank_metadata(db: Session, order_type: str | None = None, *, preserve_material_ids=()) -> dict:
     production = f"production_{order_type}" if order_type in {"book", "poly", "souvenir", "wide"} else None
     printer_query = select(Printer).where(Printer.deleted_at.is_(None))
     afterprint_query = select(Afterprint).where(Afterprint.deleted_at.is_(None))
@@ -326,6 +326,13 @@ def blank_metadata(db: Session, order_type: str | None = None) -> dict:
     printer_ids = [item.id for item in printers]
     fields = db.scalars(select(PrinterField).where(PrinterField.deleted_at.is_(None), PrinterField.printer_id.in_(printer_ids or [-1])).order_by(PrinterField.printer_id, PrinterField.paper_format_id, PrinterField.pieces)).all()
     papers = db.scalars(select(Paper).where(Paper.deleted_at.is_(None)).order_by(Paper.type_id, Paper.format_id, Paper.weight)).all()
+    materials = db.scalars(material_query.order_by(Material.title)).all()
+    known_material_ids = {item.id for item in materials}
+    for identity in preserve_material_ids:
+        if identity and identity not in known_material_ids:
+            historical = db.get(Material, identity)
+            if historical is not None:
+                materials.append(historical)
     return {
         "printers": [{"id": x.id, "title": x.title, "need_imagesetter": bool(x.need_imagesetter), "production": {"book": bool(x.production_book), "poly": bool(x.production_poly), "souvenir": bool(x.production_souvenir), "wide": bool(x.production_wide)}} for x in printers],
         "printer_processes": [{"id": x.id, "title": x.title, "printer_id": x.printer_id} for x in db.scalars(select(PrinterProcess).where(PrinterProcess.deleted_at.is_(None)).order_by(PrinterProcess.title)).all()],
@@ -333,7 +340,7 @@ def blank_metadata(db: Session, order_type: str | None = None) -> dict:
         "paper_types": [{"id": x.id, "title": x.title} for x in db.scalars(select(PaperType).where(PaperType.deleted_at.is_(None)).order_by(PaperType.title)).all()],
         "paper_formats": [{"id": x.id, "title": x.title} for x in db.scalars(select(PaperFormat).where(PaperFormat.deleted_at.is_(None)).order_by(PaperFormat.title)).all()],
         "papers": [{"id": x.id, "title": x.title, "type_id": x.type_id, "format_id": x.format_id, "weight": x.weight} for x in papers],
-        "materials": [{"id": x.id, "title": x.title} for x in db.scalars(material_query.order_by(Material.title)).all()],
+        "materials": [{"id": x.id, "title": x.title} for x in sorted(materials, key=lambda item: (item.title or "", item.id))],
         "afterprints": [{"id": x.id, "title": x.title, "tooltip": x.tooltip or "", "parameters": [{"id": p.id, "title": p.title, "value": p.value or "", "type": p.parameter_type or "text", "values": [{"id": v.id, "value": v.value} for v in db.scalars(select(AfterprintParameterValue).where(AfterprintParameterValue.afterprint_parameter_id == p.id, AfterprintParameterValue.deleted_at.is_(None)).order_by(AfterprintParameterValue.weight)).all()]} for p in db.scalars(select(AfterprintParameter).where(AfterprintParameter.afterprint_id == x.id, AfterprintParameter.deleted_at.is_(None)).order_by(AfterprintParameter.id)).all()]} for x in db.scalars(afterprint_query.order_by(Afterprint.weight, Afterprint.title)).all()],
     }
 

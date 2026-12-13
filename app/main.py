@@ -1125,7 +1125,7 @@ def blanks(order_id: int, request: Request, db: Session = Depends(get_db)):
         query = query.where(Blank.deleted_at.is_(None))
     items = db.scalars(query.order_by(Blank.id)).all()
     order = db.get(Order, order_id)
-    return {"items": [serialize_blank(item, db) for item in items], "metadata": blank_metadata(db, order.order_type if order else None), "permissions": order_capabilities(user, order), "calculation": "stored_cost"}
+    return {"items": [serialize_blank(item, db) for item in items], "metadata": blank_metadata(db, order.order_type if order else None, preserve_material_ids=[item.material_id for item in items]), "permissions": order_capabilities(user, order), "calculation": "stored_cost"}
 
 
 @app.post("/api/orders/{order_id}/blanks", tags=["orders"])
@@ -1218,7 +1218,7 @@ def blank_detail(order_id: int, blank_id: int, request: Request, db: Session = D
     if item is None or item.order_id != order_id:
         return JSONResponse({"error": "not_found"}, status_code=404)
     order = db.get(Order, order_id)
-    return {"item": serialize_blank(item, db), "metadata": blank_metadata(db, order.order_type if order else None), "calculation": "stored_cost"}
+    return {"item": serialize_blank(item, db), "metadata": blank_metadata(db, order.order_type if order else None, preserve_material_ids=[item.material_id]), "calculation": "stored_cost"}
 
 
 @app.get("/api/prices/{priceable_type}/{priceable_id}", tags=["pricing"])

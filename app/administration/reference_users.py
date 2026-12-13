@@ -36,7 +36,7 @@ def register_user_reference_routes(app, current_user):
         return row
 
     def flags(user):
-        return {"can_create": user.has_permission("user_create") and user.has_permission(ROLE_PERMISSION), "can_edit": user.has_permission("user_edit"),
+        return {"can_create": user.has_permission("user_create"), "can_edit": user.has_permission("user_edit"),
                 "can_delete": user.has_permission("user_delete"),
                 "can_restore": user.has_permission("user_delete") and user.has_permission("restore_trashed"),
                 "can_delete_trashed": user.has_permission("user_delete") and user.has_permission("delete_trashed"),
@@ -64,7 +64,7 @@ def register_user_reference_routes(app, current_user):
         if role_change:
             # Compare effective grants, never numeric role IDs or titles.
             role = changes.get("_role")
-            if not user.has_permission(ROLE_PERMISSION) or not role_is_assignable(user, role):
+            if not (creating and role is None) and (not user.has_permission(ROLE_PERMISSION) or not role_is_assignable(user, role)):
                 raise HTTPException(403, "Недостаточно прав для назначения этой роли.")
             if not creating and user.id == row.id and changes["role_id"] != row.role_id:
                 raise HTTPException(403, "Нельзя изменить собственную роль.")
@@ -89,12 +89,16 @@ def register_user_reference_routes(app, current_user):
             query = select(User.id).where(User.email == result["email"])
             if identity is not None: query = query.where(User.id != identity)
             if db.scalar(query) is not None: errors["user_email"] = "Этот e-mail уже используется."
-        try:
-            role_id = integer(payload.get("user_role", payload.get("role_id")))
-            if not db.get(Role, role_id): raise ValueError()
-            result["role_id"] = role_id
-        except (ValueError, TypeError, InvalidOperation):
-            errors["user_role"] = "Выберите существующую роль."
+        raw_role = payload.get("user_role", payload.get("role_id"))
+        if raw_role in (None, "", 0, "0"):
+            result["role_id"] = None
+        else:
+            try:
+                role_id = integer(raw_role)
+                if not db.get(Role, role_id): raise ValueError()
+                result["role_id"] = role_id
+            except (ValueError, TypeError, InvalidOperation):
+                errors["user_role"] = "Выберите существующую роль."
         change = payload.get("user_change_password", payload.get("change_password", False)) in (True,1,"1")
         if identity is None or change:
             password = payload.get("user_password", payload.get("password", ""))
@@ -152,7 +156,7 @@ def register_user_reference_routes(app, current_user):
     def create(request: Request, payload: dict, db: Session = Depends(get_db)):
         user = actor(request,db,"user_create")
         changes = values(payload, db)
-        changes["_role"] = db.get(Role, changes["role_id"])
+        changes["_role"] = db.get(Role, changes["role_id"]) if changes["role_id"] is not None else None
         enforce_sensitive_changes(user, None, changes, creating=True)
         changes.pop("_role", None)
         row = User(**changes); db.add(row); db.flush()
