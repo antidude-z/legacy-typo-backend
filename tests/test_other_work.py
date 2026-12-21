@@ -91,6 +91,19 @@ class OtherWorkTests(EmployeeAuthorizationReviewTests):
         self.assertEqual(self.db.get(OtherWork, peer.other_work_id).title, 'Outsourced binding')
         self.assertEqual(self.db.get(Price, peer.price_id).amount, Decimal('12.50'))
 
+    def test_edit_recovers_when_assigned_price_row_was_removed(self):
+        identity = self.create()
+        assignment = self.db.get(OrderOtherWork, identity)
+        price = self.db.get(Price, assignment.price_id)
+        price.deleted_at = datetime(2024, 1, 1)
+        self.db.commit()
+        response = self.client.patch(f'/api/orders/10/others/{identity}', headers=self.headers,
+                                     json={'title': 'Recovered', 'amount': '8', 'currency': 'RUB'})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.db.refresh(assignment)
+        self.assertNotEqual(assignment.price_id, price.id)
+        self.assertEqual(self.db.get(Price, assignment.price_id).amount, Decimal('8.00'))
+
     def test_invalid_forms_preserve_all_tables(self):
         identity = self.create()
         for invalid in [{'amount': ''}, {'amount': '-1'}, {'amount': 'NaN'}, {'amount': '1.001'}, {'amount': '100000000'},

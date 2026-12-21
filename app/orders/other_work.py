@@ -49,7 +49,10 @@ def save_other_work(db: Session, order_id: int, payload: dict, item=None):
             ((OrderOtherWork.other_work_id == item.other_work_id) |
              (OrderOtherWork.price_id == item.price_id))).limit(1)) is not None
         owned_price = price is not None and price.priceable_id == item.other_work_id and price.priceable_type in ('OtherWork', 'App\\OtherWork')
-        if work is None or shared or not owned_price or work.deleted_at is not None or price.deleted_at is not None:
+        # A historical assignment can point at a removed price row. Treat it
+        # like any other detached/shared record instead of dereferencing None
+        # and turning an otherwise valid edit into a 500 response.
+        if work is None or price is None or shared or not owned_price or work.deleted_at is not None or price.deleted_at is not None:
             work = OtherWork(title=title.strip())
             db.add(work); db.flush()
             price = Price(priceable_type='App\\OtherWork', priceable_id=work.id,
