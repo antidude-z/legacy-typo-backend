@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 
-from app.anlytics.domain.dashboards import DashboardCode, DashboardDefinition
+from ..domain.dashboards import DashboardCode, DashboardDefinition
 
 
 class DashboardRegistryError(Exception):
@@ -41,7 +41,7 @@ class DashboardRegistry:
         if code in self._definitions:
             raise DuplicateDashboardError(f"Dashboard '{code}' is already registered")
 
-        self.definitions[code] = definition
+        self._definitions[code] = definition
 
     def get(self, code: DashboardCode) -> DashboardDefinition:
         """Возвращает дашборд по коду."""

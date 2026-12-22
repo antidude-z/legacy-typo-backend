@@ -1,7 +1,7 @@
-from app.anlytics.application.dashboard_service import DashboardService
-from app.anlytics.application.metric_service import MetricService
-from app.anlytics.domain.dashboards import DashboardCode, DashboardResult
-from app.anlytics.domain.filters import MetricQuery
+from ..application.dashboard_service import DashboardService
+from ..application.metric_service import MetricService
+from ..domain.dashboards import DashboardCode, DashboardResult
+from ..domain.filters import MetricQuery
 
 
 class AnalyticsController:
@@ -13,11 +13,17 @@ class AnalyticsController:
         self.dashboard_service = dashboard_service
         self.metric_service = metric_service
 
-    def get_dashboard(code: DashboardCode, query) -> DashboardResult:
+    def get_dashboard(
+        self,
+        code: DashboardCode,
+        query: MetricQuery,
+    ) -> DashboardResult:
         """Возвращает дашборд по коду."""
 
-    def get_metric(query: MetricQuery): ...
+        return self.dashboard_service.get_dashboard(code, query)
 
-    def get_machine_metrics(query: MetricQuery): ...
+    def get_metric(self, query: MetricQuery): ...
 
-    def get_material_metrics(query: MetricQuery): ...
+    def get_machine_metrics(self, query: MetricQuery): ...
+
+    def get_material_metrics(self, query: MetricQuery): ...
