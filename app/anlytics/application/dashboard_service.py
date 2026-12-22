@@ -1,5 +1,6 @@
 from ..application.dashboard_registry import DashboardRegistry
 from ..application.metric_service import MetricService
+from ..domain.dashboard_query import DashboardQuery
 from ..domain.dashboards import (
     DashboardCode,
     DashboardDefinition,
@@ -25,13 +26,13 @@ class DashboardService:
     def get_dashboard(
         self,
         code: DashboardCode,
-        query: MetricQuery,
+        query: DashboardQuery,
     ) -> DashboardResult:
         """
         Возвращает сформированный дашборд по коду.
 
         :param code: Код дашборда
-        :param query: Запрос метрики
+        :param query: Запрос на формирование дашборда
         """
 
         definition = self.registry.get(code)
@@ -71,14 +72,14 @@ class DashboardService:
         self,
         dashboard: DashboardResult,
         widget: WidgetDefinition,
-        query: MetricQuery,
+        query: DashboardQuery,
     ) -> WidgetResult:
         """
         Возвращает сформированный виджет.
 
         :param dashboard: Сформированный дашборд
         :param widget: Конфигурация виджета
-        :param query: Запрос метрики
+        :param query: Запрос на формирование дашборда
         """
 
         if dashboard.period is not None and query.period is None:
@@ -104,7 +105,7 @@ class DashboardService:
     @staticmethod
     def _cache_key(
         code: DashboardCode,
-        query: MetricQuery,
+        query: DashboardQuery,
     ) -> tuple[object, ...]:
         period = query.period
         period_key = (
